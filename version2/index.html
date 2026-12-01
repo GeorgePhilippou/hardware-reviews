@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Version 2 Portable Potentiostat · Hardware Guide</title>
+<meta name="description" content="A hardware breakdown of the board in the portable-potentiostat repository: what each part does, what its datasheet asks for and what the board has, so others can understand, reproduce and debug it.">
+<meta name="author" content="George Philippou">
+<meta name="generator" content="Schematic Review Kit 1.0">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: app shell — fixed sidebar (views + sections with progress) | main workspace. Section view = header, schematic viewer, checklist, notes. */
+:root{
+  --bg:#f6f7f8; --surface:#ffffff; --sunken:#eef1f3; --ink:#14191c; --ink2:#3c464c; --mute:#6b777e; --line:#e2e6e9; --line2:#d3d9dd;
+  --accent:#b4581f; --accent-ink:#ffffff; --accent-soft:#f7e7dc;
+  --usb:#2c6aa0; --bat:#b4581f; --sys:#2d7a5a; --ctl:#8a949a;
+  --ok:#1f7a4c; --ok-bg:#e3f3ea; --chk:#8f5f00; --chk-bg:#fbf0d2; --dec:#3b5ba5; --dec-bg:#e5ebf8;
+  --shadow:0 1px 2px rgba(20,25,28,.05),0 4px 16px rgba(20,25,28,.05);
+  --schem:#f5f4ee;
+  --f-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1214; --surface:#171b1e; --sunken:#1d2226; --ink:#e8ecee; --ink2:#c1c9ce; --mute:#8b979e; --line:#262d32; --line2:#323b41;
+  --accent:#e58f55; --accent-ink:#1a0f08; --accent-soft:#3a2617;
+  --usb:#76aee0; --bat:#e58f55; --sys:#6cc59b; --ctl:#7b868d;
+  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --schem:#e9e7df; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1214; --surface:#171b1e; --sunken:#1d2226; --ink:#e8ecee; --ink2:#c1c9ce; --mute:#8b979e; --line:#262d32; --line2:#323b41;
+  --accent:#e58f55; --accent-ink:#1a0f08; --accent-soft:#3a2617;
+  --usb:#76aee0; --bat:#e58f55; --sys:#6cc59b; --ctl:#7b868d;
+  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --schem:#e9e7df; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100%}
+/* sidebar */
+.side{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;border-right:1px solid var(--line);background:var(--surface);padding:20px 14px 24px max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.brand{display:grid;gap:2px;padding:0 8px}
+.brand small{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.brand b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--mute)}
+.prog{padding:10px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);display:grid;gap:7px}
+.prog .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute)}
+.prog .row b{font-family:var(--f-mono);font-size:13px;color:var(--ink);font-weight:600}
+.bar{height:5px;border-radius:3px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.nav{display:grid;gap:2px}
+.nav h4{margin:10px 8px 4px;font-family:var(--f-mono);font-size:10.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.nav a{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--ink2);text-decoration:none;font-size:13px}
+.nav a:hover{background:var(--sunken);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+.nav a[aria-current="page"] .k{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.k{font-family:var(--f-mono);font-size:10.5px;font-weight:600;width:22px;height:20px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:4px;color:var(--mute)}
+.nav .cnt{font-family:var(--f-mono);font-size:11px;color:var(--mute)}
+.nav .cnt.done{color:var(--ok)}
+.side .foot{margin-top:auto;padding:0 8px;font-size:11.5px;color:var(--mute);display:grid;gap:8px}
+/* main */
+.main{min-width:0;padding-block:28px 72px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.inner{max-width:1080px;margin:0 auto;display:grid;gap:22px}
+.crumb{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
+h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}
+.lead{margin:0;color:var(--ink2);font-size:15px;max-width:72ch}
+.head{display:grid;gap:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:12px;color:var(--ink2);text-decoration:none}
+a.tag:hover{border-color:var(--line2);color:var(--ink)}
+a.tag::after{content:"↗";font-size:11px;color:var(--mute)}
+.tag .mono{font-size:11.5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ph .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pb{padding:16px}
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:4px;font-family:var(--f-mono);font-size:10.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-ok{color:var(--ok);background:var(--ok-bg)} .p-chk{color:var(--chk);background:var(--chk-bg)} .p-dec{color:var(--dec);background:var(--dec-bg)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;background:var(--sunken)}
+.seg button{border:0;background:transparent;padding:4px 10px;font-size:12px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--ink2)}
+.btn:hover{color:var(--ink);border-color:var(--mute)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.icon{width:28px;padding:0;justify-content:center;font-family:var(--f-mono)}
+/* overview */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:14px 16px;display:grid;gap:4px}
+.stat span{font-size:12px;color:var(--mute)}
+.stat b{font-family:var(--f-mono);font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat b small{font-size:13px;color:var(--mute);font-weight:500}
+.tree-wrap{overflow-x:auto}
+svg.tree{display:block;width:100%;min-width:var(--minw,900px);height:auto;margin:0 auto}
+.tree .node rect{fill:var(--surface);stroke:var(--line2);stroke-width:1}
+.tree .node{cursor:pointer}
+.tree .node:hover rect,.tree .node:focus-visible rect{stroke:var(--accent);stroke-width:1.6}
+.tree .node:focus-visible{outline:none}
+.tree .node .badge{fill:var(--sunken);stroke:var(--line2)}
+.tree .node .bl{font:600 10px var(--f-mono);fill:var(--mute)}
+.tree .t1{font:600 12.5px var(--f-ui);fill:var(--ink)}
+.tree .t2{font:400 10.5px var(--f-mono);fill:var(--mute)}
+.tree .lbl{font:500 10px var(--f-mono)}
+.tree .usb{stroke:var(--usb)} .tree .bat{stroke:var(--bat)} .tree .sys{stroke:var(--sys)}
+.tree .w{fill:none;stroke-width:1.8}
+.tree .c{fill:none;stroke:var(--ctl);stroke-width:1.1;stroke-dasharray:3 3}
+.tree .lu{fill:var(--usb)} .tree .lb{fill:var(--bat)} .tree .ls{fill:var(--sys)} .tree .lc{fill:var(--mute)}
+.tree .mcu{fill:var(--sunken);stroke:var(--line2)} .tree .node .hit{fill:transparent}
+.tree .dot-u{fill:var(--usb)} .tree .dot-b{fill:var(--bat)} .tree .dot-s{fill:var(--sys)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.legend i.d{border-top:1.5px dashed var(--ctl)}
+table{border-collapse:collapse;width:100%}
+.tbl th{font-family:var(--f-mono);font-weight:500;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--sunken);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .m{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl a{color:var(--ink);text-decoration:none;font-weight:500}
+.tbl a:hover{color:var(--accent)}
+.scroll{overflow-x:auto}
+/* section */
+.viewer{position:relative;background:var(--schem);border-radius:0 0 10px 10px;overflow:hidden;height:min(520px,62vh);cursor:grab;touch-action:none}
+.viewer.drag{cursor:grabbing}
+.viewer img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none}
+.viewer .hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:#6b6a62;font-family:var(--f-mono);background:rgba(245,244,238,.85);padding:2px 7px;border-radius:4px;pointer-events:none}
+.checks .row{display:grid;grid-template-columns:28px 118px 1fr 1fr 1fr 74px 28px;gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.checks .row:last-child{border-bottom:0}
+.checks .hdr{padding-top:9px;padding-bottom:9px;background:var(--sunken);font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);align-items:center}
+.checks .row.done .txt{opacity:.55}
+.checks .part b{font-family:var(--f-mono);font-size:12.5px;font-weight:600;display:block}
+.checks .part span{font-family:var(--f-mono);font-size:11.5px;color:var(--mute)}
+.checks .job{font-size:12px;color:var(--mute);margin-top:2px;display:block}
+.checks .cell{font-size:13px;min-width:0}
+.checks .cell em{font-style:normal;display:none;font-family:var(--f-mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.cb{appearance:none;width:18px;height:18px;border:1.5px solid var(--line2);border-radius:5px;background:var(--surface);display:grid;place-items:center;margin:1px 0 0;cursor:pointer}
+.cb:checked{background:var(--ok);border-color:var(--ok)}
+.cb:checked::after{content:"";width:5px;height:9px;border:solid var(--surface);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.nbtn{width:26px;height:24px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--mute);display:grid;place-items:center}
+.nbtn:hover{border-color:var(--line2);color:var(--ink)}
+.nbtn.has{color:var(--accent)}
+.noteedit{grid-column:2 / -1}
+textarea{width:100%;min-height:62px;resize:vertical;border:1px solid var(--line2);border-radius:7px;background:var(--surface);padding:8px 10px;font-size:13px;line-height:1.45}
+textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.callout{padding:14px 16px;display:grid;gap:6px;border-left:3px solid var(--line2)}
+.callout.dec{border-left-color:var(--dec)} .callout.bench{border-left-color:var(--sys)} .callout.fw{border-left-color:var(--usb)} .callout.chk{border-left-color:var(--chk)}
+.callout h3{margin:0;font-family:var(--f-mono);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.callout p{margin:0;font-size:13.5px;color:var(--ink2)}
+.extra{padding:0}
+.pager{display:flex;justify-content:space-between;gap:12px}
+.pager a{flex:1;max-width:48%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-decoration:none;color:var(--ink);display:grid;gap:2px}
+.pager a:hover{border-color:var(--line2)}
+.pager a span{font-size:11.5px;color:var(--mute)}
+.pager a.next{text-align:right;margin-left:auto}
+/* decisions */
+.dcard{padding:18px;display:grid;gap:12px}
+.dcard .q{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.dcard .why{font-size:13.5px;color:var(--ink2);margin:0;max-width:75ch}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line2);border-radius:7px;font-size:13px;cursor:pointer;background:var(--surface)}
+.opt input{accent-color:var(--accent);margin:0}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.stage{display:grid;grid-template-columns:36px 1fr;gap:14px;padding:16px;border-bottom:1px solid var(--line)}
+.stage:last-child{border-bottom:0}
+.stage .n{font-family:var(--f-mono);font-weight:600;font-size:13px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);color:var(--mute)}
+.stage h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.stage ul{margin:0;padding-left:1.1em;color:var(--ink2);font-size:13.5px;display:grid;gap:4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.mobnav{display:none}
+@media (max-width:1100px){.checks .row{grid-template-columns:28px 110px 1fr 1fr 74px 28px}.checks .c-job{display:none}}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .mobnav{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);gap:6px;overflow-x:auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+  .mobnav a{flex:none;height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--ink2);font-size:12.5px}
+  .mobnav a[aria-current="page"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .checks .hdr{display:none}
+  .checks .row{grid-template-columns:28px 1fr 28px;gap:8px 10px}
+  .checks .row>.cell,.checks .row>.st{grid-column:2 / 3}
+  .checks .row>.c-job{display:block}
+  .checks .cell em{display:block}
+  .checks .row>.nb{grid-column:3;grid-row:1}
+  .viewer{height:360px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* credits */
+.side .foot .credit{font-size:11px;line-height:1.5}
+.side .foot a,.pagefoot a{color:var(--ink2)}
+.pagefoot{max-width:1080px;margin:36px auto 0;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;font-size:11.5px;color:var(--mute)}
+.callout a{color:var(--accent)}
+/* side panel opened from a diagram */
+.peek{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:15;background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,.12);display:grid;grid-template-rows:auto 1fr auto;padding-right:env(safe-area-inset-right,0px)}
+.peek[hidden]{display:none}
+.pk-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:16px 18px;border-bottom:1px solid var(--line)}
+.pk-head .k{width:28px;height:26px;font-size:12px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pk-head h2{font-size:16px;margin-top:2px}
+.pk-body{overflow-y:auto;padding:16px 18px;display:grid;gap:14px;align-content:start}
+.pk-img{display:block;background:var(--schem);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.pk-img img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain}
+.pk-list{border:1px solid var(--line);border-radius:8px}
+.pk-row{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.pk-row:last-child{border-bottom:0}
+.pk-row b{font-size:12px} .pk-row span.mono{font-size:11px;color:var(--mute)}
+.pk-ours{color:var(--ink2);margin-top:2px}
+.pk-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.btn.primary{text-decoration:none}
+.tree .node.sel rect:first-child{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+@media (min-width:1100px){body.peeking .main{padding-right:calc(440px + 20px)} body.peeking svg.tree{min-width:min(620px,var(--minw,900px))}}
+@media (max-width:860px){.peek{top:auto;width:100vw;height:72vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
+/* expanded schematic viewer */
+.vpanel.max{position:fixed;inset:0;z-index:25;border-radius:0;display:grid;grid-template-rows:auto 1fr;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.vpanel.max .viewer{height:auto!important;border-radius:0}
+body.vmax{overflow:hidden}
+[hidden]{display:none!important}
+</style>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Review navigation">
+    <div class="brand" id="brand"></div>
+    <div class="prog" aria-live="polite">
+      <div class="row"><span>Items verified</span><b id="pg-n">0 / 0</b></div>
+      <div class="bar"><i id="pg-bar" style="width:0%"></i></div>
+      <div class="row" id="pg-drow"><span>Decisions recorded</span><b id="pg-d">0 / 0</b></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">
+      <button class="btn" id="copy" type="button">Copy review summary</button>
+      <span>Ticks, notes and decisions are saved in this browser only.</span>
+      <span class="credit" id="credit"></span>
+    </div>
+  </aside>
+  <div>
+    <nav class="mobnav" id="mobnav" aria-label="Sections"></nav>
+    <main class="main"><div class="inner" id="view"></div><footer class="pagefoot" id="pagefoot"></footer></main>
+  </div>
+</div>
+<aside class="peek" id="peek" aria-label="Section summary" hidden></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Design data (from the design's design.js) ===== */
+const FAMILY=[{"key": "version2", "name": "Version 2", "what": "Portable potentiostat development board", "url": "https://georgephilippou.github.io/hardware-reviews/version2/"}, {"key": "version5", "name": "Version 5", "what": "Motion artefact board (published study)", "url": "https://georgephilippou.github.io/hardware-reviews/version5/"}];
+const FAMILY_SELF="version2";
+/* Version 2 portable potentiostat development board (MSP430FR5994 + AD5941): design data for the schematic review kit.
+   Source: ~/Documents/KiCad/8.0/projects/Version_2/Version_2.kicad_sch (one A2 sheet, 74 symbols). This is the board used by the
+   portable-potentiostat-handover repository (firmware, Python dashboard and setup guides). */
+
+const ADI=p=>`https://www.analog.com/media/en/technical-documentation/data-sheets/${p}.pdf`;
+const HO="https://github.com/Non-Invasive-Bioelectronics-Lab/portable-potentiostat-handover";
+const S=[
+{id:"A",grp:"Power",nav:"Battery and digital 3.3 V",title:"Battery input and digital 3.3 V",ic:"J2 · J5 · U5 TLV70033 · J6",sheet:"Power Electronics block",grid:"bottom right",
+ lead:"A LiPo cell on J2 feeds both regulators through link J5. U5 makes D3V3, which reaches the rest of the board through link J6. On the handover board U5 is not fitted, and the rails are fed from the MSP-FET instead (section C).",
+ ds:[["TI TLV700",TI("tlv700")],["JST PH series",OP("B2B-PH-K-S")]],
+ img:[["img/v2_power.webp","Power electronics"]],
+ items:[
+  ["J2","JST PH 2-pin, vertical","Battery in","Pin 2 = +, pin 1 = GND","Pin 2 → J5 → regulator inputs","ok"],
+  ["Protection","—","Reverse / overcurrent","—","No fuse, charger or reverse-polarity protection. JST PH battery leads are not wired the same way by every vendor","chk"],
+  ["J5","2-pin link","Battery isolate","—","Remove to disconnect the battery from both regulators, or to measure battery current","ok"],
+  ["C1 + C2","1 µF + 10 µF","Input caps","TLV700: 1 µF on IN recommended","11 µF","ok"],
+  ["U5 EN","= IN","Enable","EN high turns on","Tied to IN: always on","ok"],
+  ["C28","100 nF","U5 output","Stable with ≥ 0.1 µF effective capacitance","100 nF nominal: a 0603 part at 3.3 V can fall just below 0.1 µF effective. Use 1 µF if U5 is fitted","chk"],
+  ["Dropout","3.0–4.2 V in","Headroom","Dropout 85 mV typ. at 200 mA (3.3 V version)","D3V3 holds until the cell is near 3.4 V","ok"],
+  ["U5 fitted?","DNP on handover board","Build","—","The handover guide says the digital regulator was not populated; D3V3 comes from the MSP-FET","chk"]],
+ notes:{chk:"If U5 is fitted later, remove the MSP-FET supply lead from J6 pin 2 first so the two sources never fight.",chkHead:"Two sources"}},
+{id:"B",grp:"Power",nav:"Analogue 3.3 V",title:"Analogue 3.3 V for the AD5941",ic:"U4 ADM7155-04 · J7",sheet:"Power Electronics block",grid:"bottom right",
+ lead:"An ultra-low-noise LDO for the AD5941 analogue supply, reaching A3V3 through link J7. The handover setup removes J7 and feeds A3V3 from the MSP-FET, which bypasses this regulator.",
+ ds:[["ADI ADM7155","https://www.analog.com/en/products/adm7155.html"]],
+ img:[["img/v2_power.webp","Power electronics"]],
+ ruleHead:"ADI -04 reference",
+ items:[
+  ["R3 / R4","17.4k / 10k","Vout set: REF → REF_SENSE → GND","Same ratio as the ADI example","≈ 3.29 V. The BOM file still lists 175k / 100k (same ratio)","ok"],
+  ["C26","1 µF","REF","1 µF","1 µF","ok"],
+  ["C3","1 µF","BYP","1 µF","1 µF","ok"],
+  ["C4","10 µF","VREG","1 µF","10 µF (larger is fine)","ok"],
+  ["C27","10 µF","VOUT","10 µF","10 µF before J7; C13 / C29 / C30 after it, at the AD5941","ok"],
+  ["EN","= VIN","Enable","EN high turns on","Tied to VIN","ok"],
+  ["J7","2-pin link","A3V3 isolate","—","Pin 2 = regulator, pin 1 = A3V3 rail. Open it before injecting A3V3 from outside","ok"]]},
+{id:"C",grp:"Power",nav:"Rail links and bench power",title:"Rail links and the handover power arrangement",ic:"J6 · J7 · J8 · J9 · J10",sheet:"several blocks",grid:"—",
+ lead:"Every load has its own 2-pin link, so each rail can be isolated, measured or fed from a bench supply. This is what makes the board a good development platform.",
+ ds:[["TI MSP-FET","https://www.ti.com/tool/MSP-FET"],["Handover hardware guide",HO+"/blob/main/docs/HARDWARE.md"]],
+ img:[["img/v2_power.webp","Regulator links"],["img/v2_mcu_pwr.webp","J10 (MCU)"],["img/v2_imu.webp","J8 (IMU)"],["img/v2_sd.webp","J9 (microSD)"]],
+ ruleHead:"Link joins",
+ items:[
+  ["J6","U5 OUT ↔ D3V3","Digital rail source","pin 1 regulator · pin 2 D3V3","Handover: open, MSP-FET VCC_TOOL (3.3 V) on pin 2","ok"],
+  ["J7","U4 OUT ↔ A3V3","Analogue rail source","pin 2 regulator · pin 1 A3V3","Handover: open, MSP-FET VCC_TOOL on pin 1","ok"],
+  ["J10","D3V3 ↔ MCU DVCC","MCU supply","—","Close to run the MCU","ok"],
+  ["J8","D3V3 ↔ BMI270","IMU supply","—","Open for the basic handover setup","ok"],
+  ["J9","D3V3 ↔ microSD VDD","Card supply","—","Open for the basic handover setup","ok"],
+  ["Shared source","D3V3 = A3V3 from one FET pin","Bench power","AD5941: AVDD and DVDD within 0.3 V","Met, since both come from the same 3.3 V. The analogue rail then gets no separate filtering","ok"],
+  ["Open links","J8 / J9 open","Back-powering","Inputs must not exceed the device supply","With J8 or J9 open the MCU still drives the shared SPI lines into the unpowered IMU and card. Keep the IMU and SD SPI pins low or high-impedance in firmware","chk"]],
+ notes:{bench:"Measure each rail's current by putting a meter across its open link. Check the total against the MSP-FET's target-power limit before adding the IMU and card."}},
+{id:"D",grp:"MCU",nav:"MCU supply",title:"MSP430FR5994 supply and filtering",ic:"U1 MSP430FR5994 · J10",sheet:"MCU Power and Filtering block",grid:"top right",
+ lead:"Three DVCC pairs behind link J10, and AVCC through a ferrite bead. No crystals are fitted; the MCU runs from its internal oscillators.",
+ ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
+ img:[["img/v2_mcu_pwr.webp","Supply and filtering"],["img/v2_mcu.webp","Whole MCU block"]],
+ items:[
+  ["DVCC1–3","pins 61 · 20 · 40","Digital supply","1.8–3.6 V; ≥ 100 nF low-ESR per pair","C10–C12 100 nF","ok"],
+  ["C20","10 µF","Bulk","TI suggests 1 µF + 100 nF per supply","10 µF shared","ok"],
+  ["AVCC1","pin 80","Analogue supply","≥ 100 nF; 1 µF + 100 nF suggested","FB1 + C9 100 nF only. ADC12 is unused, so low risk","chk"],
+  ["FB1","ferrite bead","AVCC filter","Optional","Part number not on the BOM","chk"],
+  ["Grounds","DVSS1–3 · AVSS1–3","Ground","All to one ground","All on GND","ok"],
+  ["LFXT / HFXT","PJ.4–PJ.7","Crystals","Optional","Not fitted: internal clocks only","ok"]]},
+{id:"E",grp:"MCU",nav:"Programming and reset",title:"Programming, UART and reset",ic:"J11 · SW2 · R8 · C25",sheet:"MSP-FET Debugger and MCU Reset blocks",grid:"right",
+ lead:"J11 connects the TI MSP-FET for Spy-Bi-Wire programming and the back-channel UART used by the Python dashboard. Its pin order matches the table in the handover guide.",
+ ds:[["TI MSP430FR5994",TI("msp430fr5994")],["TI MSP-FET","https://www.ti.com/tool/MSP-FET"],["Omron B3FS",OP("B3FS-1000P")]],
+ img:[["img/v2_debug.webp","J11 header"],["img/v2_reset.webp","Reset"]],
+ items:[
+  ["R8","47k","RST/NMI pull-up","47 kΩ to DVCC","47k to D3V3","ok"],
+  ["C25","1 nF","RST/NMI filter","≤ 2.2 nF when using Spy-Bi-Wire","1 nF","ok"],
+  ["SW2","B3FS tact","Manual reset","Pull RST low","To GND (unit B of the symbol unplaced; contacts are joined inside the switch)","ok"],
+  ["J11 pins","1 TEST · 2 TXD · 3 RXD · 4 RST · 5 GND","Header","MSP-FET 7 · 12 · 14 · 1 · 9","Matches the handover guide","ok"],
+  ["J11 power","none","Target power","Power comes in through J6 / J7","As documented: VCC_TOOL by a split lead","ok"],
+  ["UART","P2.0 TXD · P2.1 RXD","Back-channel","eUSCI_A0","To the dashboard","ok"]]},
+{id:"F",grp:"MCU",nav:"Pins, LEDs and test points",title:"Pin allocation, LEDs and test points",ic:"U1 · D1 · D2 · TP1–TP10",sheet:"MSP430FR5994 block",grid:"top right",
+ lead:"21 of the 80 pins are used. Test points on the shared SPI bus and both interrupts make the board easy to probe with a logic analyser.",
+ ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
+ img:[["img/v2_mcu.webp","MCU block"],["img/v2_leds.webp","Debug LEDs"]],
+ extra:"PINS",extraHead:"Pins in use",
+ items:[
+  ["eUSCI_B1","P5.0 · P5.1 · P5.2","AD5941 SPI","SIMO / SOMI / CLK","CS on P8.3","ok"],
+  ["eUSCI_A3","P6.0 · P6.1 · P6.2","Shared SPI","SIMO / SOMI / CLK","BMI270 (CS P6.3) and microSD (CS P1.3)","ok"],
+  ["eUSCI_B2","P7.0 · P7.1","OLED I²C","SDA / SCL","Reset on P3.7","ok"],
+  ["D1 + R1","330 Ω on P1.0","Debug LED","GPIO high = on","≈ 4 mA. The BOM file lists 100 Ω (≈ 13 mA); check what is fitted","chk"],
+  ["D2 + R2","470 Ω on P1.1","Debug LED","as above","≈ 2.8 mA (BOM lists 100 Ω)","chk"],
+  ["TP1–TP10","GND, both INTs, SPI lines, both CS","Probe points","—","TP6 and TP8 are not on the sheet (numbering gaps only)","ok"],
+  ["P2.3","—","Electrode switch","—","Not connected on this board: firmware writes to P2.3 do nothing (Version 5 adds the switch)","ok"]]},
+{id:"G",grp:"Electrochemistry",nav:"AD5941 supply and references",title:"AD5941 supplies and reference capacitors",ic:"U2 AD5941",sheet:"Analogue Front End block",grid:"bottom left",
+ lead:"AVDD comes from A3V3, DVDD and IOVDD from D3V3. The internal regulators and references each need their own capacitor.",
+ ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")]],
+ img:[["img/v2_afe.webp","AD5941"],["img/v2_afe_dec.webp","Reference capacitors"]],
+ items:[
+  ["AVDD","pins 30 · 41","Analogue supply","2.8–3.6 V; pins joined","A3V3 with C13 · C29 100 nF + C30 10 µF","ok"],
+  ["DVDD / IOVDD","pins 6 · 26","Digital supply","DVDD driven before IOVDD; AVDD and DVDD within 0.3 V","Both on D3V3, so they rise together","ok"],
+  ["C31–C34","2 × 100 nF + 2 × 10 µF","Digital decoupling","Close to the pins","Fitted","ok"],
+  ["C14 · C15","470 nF each","AVDD_REG · DVDD_REG_1V8","470 nF","470 nF","ok"],
+  ["C16","470 nF","VREF_2V5","470 nF","470 nF","ok"],
+  ["C17","4.7 µF","VREF_1V82","4.7 µF","4.7 µF","ok"],
+  ["C8","470 nF","VBIAS_CAP","470 nF","470 nF","ok"],
+  ["C6","100 nF","VBIAS0","100 nF","100 nF","ok"],
+  ["C18","1 µF","VZERO0","100 nF","1 µF: fine for DC techniques; VZERO settles 10× more slowly","chk"],
+  ["Grounds","EXP and all GND pins","Ground","All to ground","All on GND","ok"]]},
+{id:"H",grp:"Electrochemistry",nav:"AD5941 loop and clock",title:"AD5941 TIA, filter, calibration and clock",ic:"U2 AD5941 · R5 · C5 · C7",sheet:"Analogue Front End block",grid:"bottom left",
+ lead:"The low-power potentiostat loop used by every technique in the handover firmware. The high-speed TIA pin DE0 is not routed, which limits impedance (EIS) work.",
+ ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")]],
+ img:[["img/v2_afe.webp","AD5941"]],
+ items:[
+  ["R5","200 Ω","RCAL","Precision resistor across RCAL0 / RCAL1","200 Ω","ok"],
+  ["C5","220 pF","RC0_0 – RC0_1","100 nF to stabilise the low-power TIA","220 pF in the schematic, but the BOM file lists 200 nF. Confirm which is fitted: they behave very differently","chk"],
+  ["C7","220 nF","AIN4/LPF0","1 µF with RFILTER ≈ 1 MΩ","220 nF: faster, less filtering; check the RFILTER setting in firmware","chk"],
+  ["C19","220 pF","AIN3 to GND","Uncommitted input","Also on J3 pin 7. BOM lists 200 pF","chk"],
+  ["XTALI / XTALO","open","16 MHz crystal","Optional","Internal oscillator","ok"],
+  ["RESET · INT","P3.0 · P4.1","Control","—","Both to the MCU; INT also on TP2","ok"],
+  ["DE0","open","High-speed TIA","Needed for EIS","Not routed. See the handover EIS notes","chk"],
+  ["Unused","AFE1–4 · GPIO1/2 · DNC","—","DNC pins open","All open","ok"]],
+ notes:{fw:"The handover firmware's RcalVal must match R5 (200 Ω)."}},
+{id:"I",grp:"Electrochemistry",nav:"Electrode header",title:"Electrode and dummy-load header",ic:"J3",sheet:"To Header block",grid:"bottom left",
+ lead:"A 7-pin socket brings out the three electrode pins and four analogue inputs directly, with no switch. The handover guide uses it for the resistor and RC dummy-load tests.",
+ ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")],["Handover hardware guide",HO+"/blob/main/docs/HARDWARE.md#sensor--dummy-load-header--j3"]],
+ img:[["img/v2_header.webp","J3"]],
+ ruleHead:"Handover use",
+ items:[
+  ["Pin 1","RE0","Reference electrode","RE","Direct to U2 pin 48","ok"],
+  ["Pin 2","CE0","Counter electrode","CE","Direct to U2 pin 47","ok"],
+  ["Pin 3","SE0","Working electrode","WE for amperometry, chrono, CV/LSV","Direct to U2 pin 45","ok"],
+  ["Pin 4","AIN0","OCP input","WE for OCP mode","Direct to U2 pin 39","ok"],
+  ["Pins 5–7","AIN1–AIN3","Spare inputs","—","AIN3 also has C19 to GND","ok"],
+  ["Isolation","—","Idle state","—","No switch: the electrodes stay connected to the AD5941 when idle or stopped","ok"]],
+ notes:{bench:"Resistor test: join pins 1 and 2, put 6.8 kΩ from that node to pin 3. RC test: 6.8 kΩ and 10 µF in series between the same nodes."}},
+{id:"J",grp:"Motion and storage",nav:"BMI270 IMU",title:"BMI270 IMU",ic:"U3 BMI270 · J8",sheet:"BMI270 IMU block",grid:"top left",
+ lead:"Six-axis IMU on the shared SPI bus, powered through link J8.",
+ ds:[["Bosch BMI270","https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi270/"]],
+ img:[["img/v2_imu.webp","BMI270"]],
+ items:[
+  ["VDD / VDDIO","J8 → D3V3","Supply","VDD 1.71–3.6 V; VDDIO 1.2–3.6 V","3.3 V when J8 is closed","ok"],
+  ["C21 / C22","100 nF each","Decoupling","100 nF on VDD and VDDIO","100 nF each","ok"],
+  ["R6 + CSB","100k to the IMU rail","SPI select","CSB rising edge selects SPI; keep high when idle","Pulled up to the IMU's own supply","ok"],
+  ["SDO · SDx · SCx","MISO · MOSI · CLK","SPI 4-wire","As named","eUSCI_A3, shared with microSD","ok"],
+  ["INT1","P1.5 · TP10","FIFO interrupt","—","Connected","ok"],
+  ["INT2 · ASDx · ASCx · OCSB · OSDO","open","Unused","Do not connect","All open","ok"]]},
+{id:"K",grp:"Motion and storage",nav:"microSD",title:"microSD card",ic:"J1 · J9",sheet:"MicroSD block",grid:"middle left",
+ lead:"Card in SPI mode on the shared bus, powered through link J9.",
+ ds:[["XKB XKTF-015-N","https://www.lcsc.com/datasheet/lcsc_datasheet_2110151630_XKB-Connectivity-XKTF-015-N_C381082.pdf"],["Hirose DM3AT",OP("DM3AT-SF-PEJM5")]],
+ img:[["img/v2_sd.webp","microSD"]],
+ ruleHead:"Datasheet / SD spec asks for",
+ items:[
+  ["VDD","J9 → D3V3","Card supply","2.7–3.6 V, bulk + 100 nF","C23 10 µF + C24 100 nF","ok"],
+  ["R7","47k","CS / DAT3 pull-up","10–100 kΩ","47k","ok"],
+  ["CMD / DAT0","MOSI / MISO","SPI data","10–100 kΩ pull-ups","None","chk"],
+  ["DAT1 / DAT2","open","Unused","Pull up so they do not float","Unconnected","chk"],
+  ["Footprint","Hirose DM3AT","Part","Datasheet and footprint should match","BOM datasheet is the XKB XKTF-015-N, footprint is the Hirose DM3AT. Check before ordering","chk"]]},
+{id:"L",grp:"Motion and storage",nav:"OLED header",title:"OLED breakout header",ic:"J4",sheet:"To OLED Break out Board block",grid:"middle",
+ lead:"An 8-pin socket for a small I²C OLED module, used for on-board status. The handover setup leaves it unplugged.",
+ ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
+ img:[["img/v2_oled.webp","J4"]],
+ items:[
+  ["Pins 1 · 2","GND · D3V3","Module power","—","3.3 V from the digital rail (no link)","ok"],
+  ["Pins 7 · 8","SCL · SDA","I²C","Pull-ups required on SCL and SDA","None on the board: relies on the module's own pull-ups","chk"],
+  ["Pin 5","RESET","Module reset","—","P3.7","ok"],
+  ["Pins 3 · 4 · 6","open","Unused","—","Not connected","ok"]]},
+{id:"M",grp:"Build files",nav:"BOM and files",title:"BOM, fabrication files and housekeeping",ic:"BOM · Gerbers · ERC",sheet:"project files",grid:"—",
+ lead:"Things to know before ordering a copy of this board from its files.",
+ ds:[["Handover board drawings",HO+"/tree/main/docs/hardware"]],
+ img:[],
+ ruleHead:"Should be",
+ items:[
+  ["Verison_2_BOM.csv","exported earlier","Bill of materials","Same values as the schematic","Out of date: R3/R4 175k/100k (sheet 17.4k/10k), C5 200n (220p), C19 200p (220p), R1/R2 100 Ω (330/470), J11 4-pin (5-pin). Re-export before ordering","chk"],
+  ["File name","Verison_2_BOM.csv","—","—","Typo in the file name","chk"],
+  ["Title block","'Georges Multisense Version 1'","Sheet title","Matches the board name","The file is Version_2 and the silkscreen reads Board V1.0 (as noted in the handover)","chk"],
+  ["Libraries","symbols in ~/Downloads","Portability","Project-local libraries","Five symbols and five footprint libraries point outside the project; another user will see warnings","chk"],
+  ["ERC","14 warnings","Electrical check","No errors","Library paths, two symbol mismatches, SW2 unit B. No wiring errors","ok"],
+  ["Gerbers","Version_2_GerberFiles.zip","Fabrication","—","Present alongside placement files","ok"]]}
+];
+
+const PINS=[["1","P1.0","LED D1","Debug LED"],["2","P1.1","LED D2","Debug LED"],["4","P3.0","AD5941_RESET","AD5941"],["8","P6.0","Shared_MOSI","UCA3 SPI · TP3"],["9","P6.1","Shared_MISO","UCA3 SPI · TP4"],["10","P6.2","Shared_CLK","UCA3 SPI · TP7"],["11","P6.3","BMI270_CS","BMI270 · TP5"],["13","P7.0","OLED_SDA","UCB2 I²C"],["14","P7.1","OLED_SCL","UCB2 I²C"],["16","P1.3","MicroSD_CS","microSD · TP9"],["18","P1.5","BMI270_INT","BMI270 · TP10"],["32","P4.1","AD5941_INT","AD5941 · TP2"],["37","TEST","TEST_SBWTCK","Programming"],["38","RST","RST_SBWTDIO","Programming"],["41","P2.0","BCL_UART_TXD","UART to MSP-FET"],["42","P2.1","BCL_UART_RXD","UART to MSP-FET"],["46","P8.3","AD5941_CS","AD5941"],["50","P3.7","OLED_RESET","OLED"],["53","P5.0","AD5941_MOSI","UCB1 SPI"],["54","P5.1","AD5941_MISO","UCB1 SPI"],["55","P5.2","AD5941_SCLK","UCB1 SPI"]];
+
+const STAGES=[
+ ["Unpowered","Check resistance to GND on D3V3 and A3V3 with every link open (C).","Fit J10 only."],
+ ["Bench power from the MSP-FET","Set VCC_TOOL to 3.3 V; split lead to J6 pin 2 (D3V3) and J7 pin 1 (A3V3), with J6 and J7 open (C).","Connect J11 by signal name (E)."],
+ ["Program","Flash the OCP firmware from the handover repo and open the dashboard.","D1 / D2 show the MCU is running (F)."],
+ ["Dummy loads on J3","Resistor test, then the RC test (I).","Compare with the validation page in the handover repo."],
+ ["Optional loads","Close J8 for the IMU and J9 for the card one at a time (J, K).","Watch the FET's target-power limit."]
+];
+
+const a=(id,t)=>`<a href="#${id}">${t}</a>`;
+function tree2(){
+  return `<svg class="tree" viewBox="0 0 1130 470" role="img" aria-label="Power tree: battery through J5 to two regulators; J6 and J7 links to the D3V3 and A3V3 rails; the MSP-FET bench supply joins both rails after the links">
+  <path class="w bat" d="M180 258H220V88H260M220 258V428H260"/><text class="lbl lb" x="188" y="250">J5</text>
+  <path class="w sys" d="M430 88H540M540 48V328M540 48H600M540 118H600M540 188H600M540 258H600M540 328H600"/><text class="lbl ls" x="440" y="80">J6</text><text class="lbl ls" x="490" y="80">D3V3</text>
+  <path class="w usb" d="M430 428H600"/><text class="lbl lu" x="440" y="420">J7</text><text class="lbl lu" x="490" y="420">A3V3</text>
+  <path class="c" d="M430 248H480V88M430 268H480V428"/>
+  <circle class="dot-b" cx="220" cy="258" r="3"/><circle class="dot-s" cx="480" cy="88" r="3"/><circle class="dot-s" cx="540" cy="88" r="3"/><circle class="dot-u" cx="480" cy="428" r="3"/>
+  ${node("bat",20,230,160,"Battery J2","LiPo · JST PH","A")}
+  ${node("u5",260,60,170,"U5 TLV70033","not fitted (handover)","A")}
+  ${node("fet",260,230,170,"MSP-FET VCC_TOOL","bench 3.3 V · both rails","C")}
+  ${node("u4",260,400,170,"U4 ADM7155","3.29 V · bypassed","B")}
+  ${node("mcu",600,20,210,"J10 → MSP430FR5994","DVCC · AVCC via FB1","D")}
+  ${node("sd",600,90,210,"J9 → microSD J1","10 µF + 100 nF","K")}
+  ${node("imu",600,160,210,"J8 → BMI270","link-switched","J")}
+  ${node("oled",600,230,210,"J4 OLED header","no link","L")}
+  ${node("afed",600,300,210,"AD5941 DVDD/IOVDD","digital side","G")}
+  ${node("afea",600,400,210,"AD5941 AVDD","analogue side","G")}
+  </svg>`;
+}
+function bus2(){
+  return `<svg class="tree" viewBox="0 0 1130 400" role="img" aria-label="Signal map: MSP430 in the centre; AD5941 on SPI B1 with J3 header; BMI270 and microSD on shared SPI A3; OLED on I2C B2; programming and UART on J11">
+  <rect x="430" y="120" width="260" height="150" rx="8" class="mcu"/>
+  <path class="w sys" d="M260 68H340V150H430"/><text class="lbl ls" x="348" y="142">SPI B1</text>
+  <path class="c" d="M260 82H320V200H430"/><text class="lbl lc" x="330" y="195">INT · RESET</text>
+  <path class="w bat" d="M150 96V140"/><text class="lbl lb" x="158" y="124">RE · CE · SE0 · AIN0–3</text>
+  <path class="w usb" d="M260 268H360V250H430"/><text class="lbl lu" x="300" y="262">SBW + UART</text>
+  <path class="c" d="M260 348H560V270"/><text class="lbl lc" x="300" y="342">P1.0 · P1.1</text>
+  <path class="w sys" d="M690 170H780M780 108V208M780 108H870M780 208H870"/><text class="lbl ls" x="698" y="162">SPI A3</text>
+  <path class="c" d="M870 122H820V230H690"/><text class="lbl lc" x="698" y="245">INT1 P1.5</text>
+  <path class="w usb" d="M690 258H760V328H870"/><text class="lbl lu" x="768" y="300">I²C B2</text>
+  <g class="node" tabindex="0" role="link" data-go="F" aria-label="MSP430FR5994 – section F"><rect x="430" y="120" width="260" height="150" rx="8" class="hit"/>
+   <rect class="badge" x="440" y="130" width="18" height="16" rx="3"/><text class="bl" x="449" y="142" text-anchor="middle">F</text>
+   <text class="t1" x="466" y="143">MSP430FR5994 U1</text><text class="t2" x="442" y="170">16-bit · 256 kB FRAM</text><text class="t2" x="442" y="188">21 of 80 pins used</text></g>
+  ${node("afe",40,40,220,"AD5941 U2","electrochemistry AFE","H")}
+  ${node("hdr",40,140,220,"J3 electrode header","7 pins, no switch","I")}
+  ${node("dbg",40,240,220,"J11 to MSP-FET","Spy-Bi-Wire · UART","E")}
+  ${node("leds",40,320,220,"Debug LEDs","D1 · D2","F")}
+  ${node("imu",870,80,220,"BMI270 U3","6-axis IMU · J8","J")}
+  ${node("sd",870,180,220,"microSD J1","logging · J9","K")}
+  ${node("oled",870,300,220,"OLED header J4","status display","L")}
+  </svg>`;
+}
+
+const DESIGN={
+ kitVersion:"1.0",
+ meta:{
+  docTitle:"Version 2 Portable Potentiostat · Hardware Guide", kicker:"Portable potentiostat · Version 2", title:"Hardware guide", sub:"Version_2.kicad_sch · KiCad 8 · development board",
+  year:"2026", storageKey:"v2-schematic-review-v1", summaryTitle:"Version 2 hardware review", sheet:"Version_2.kicad_sch", partCount:"74",
+  overviewHeading:"Portable potentiostat: how the board works",
+  overviewLead:"The MSP430FR5994 and AD5941 development board used by the portable-potentiostat handover. Every rail has its own link, so each part can be isolated, measured and powered on its own. Each IC is checked part by part against its datasheet. Click a block to see its section beside the diagram.",
+  tags:[["MSP430FR5994"],["AD5941"],["BMI270"],["Firmware and dashboard ↗",HO]],
+  author:{name:"George Philippou",role:"PhD researcher",org:"Non-Invasive Bioelectronics Lab, University of Manchester",url:"https://github.com/Non-Invasive-Bioelectronics-Lab"},
+  licence:{name:"MIT",url:"https://opensource.org/license/mit",text:"This guide and the kit that builds it are released under the MIT licence, like the handover firmware and dashboard. Datasheets, application notes and vendor code keep their own terms."},
+  designLine:"Version 2 development board: MSP430FR5994 + AD5941 + BMI270 + microSD + OLED header, one A2 sheet in KiCad 8. The silkscreen reads Board V1.0.",
+  repo:["Portable potentiostat handover (firmware, dashboard, guides)",HO],
+  aboutLead:"A hardware breakdown of the board in the portable-potentiostat repository: what each part does, what its datasheet asks for and what the board has, so others can understand, reproduce and debug it.",
+  sources:[["Version_2.kicad_sch","Schematic (title block reads 'Georges Multisense Version 1')"],["Version_2.kicad_pcb","Board layout"],["Verison_2_BOM.csv","Bill of materials (out of date: see section M)"],["Version_2_GerberFiles.zip","Fabrication outputs"]],
+  findingsLead:"Items that differ from the datasheet, the BOM or the handover setup. The board works as documented in the handover repo; these are what to watch when building or modifying one.",
+  bringupNav:"Set up a board", bringupCrumb:"Getting started", bringupLead:"The power and test arrangement used in the handover, in order. Letters refer to the sections; the handover repo has the full software steps.",
+  disclaimer:"Research hardware, not a medical device. Values were checked against the linked datasheets and the board was bench tested for the handover; there is no guarantee of fitness for any purpose. Measure both rails when commissioning a new board."
+ },
+ sections:S, stages:STAGES,
+ pins:{head:["Pin","Port","Net","Use"],rows:PINS,mono:[0,1,2]},
+ diagrams:[
+  {title:"Power tree",legend:[["Battery","bat"],["Digital 3.3 V","sys"],["Analogue 3.3 V","usb"],["Bench supply","ctl"]],svg:tree2},
+  {title:"Signal map",legend:[["SPI","sys"],["UART / I²C","usb"],["Analogue","bat"],["GPIO","ctl"]],svg:bus2}],
+ tables:[
+  {title:"Buses",head:["Bus","MCU pins","Devices","Notes"],mono:[0,1],rows:[
+   ["eUSCI_B1 SPI","P5.0 · P5.1 · P5.2 · CS P8.3",a("H","AD5941")+" + INT P4.1, RESET P3.0","Dedicated to the AFE"],
+   ["eUSCI_A3 SPI","P6.0 · P6.1 · P6.2",`${a("J","BMI270")} (CS P6.3, INT1 P1.5) · ${a("K","microSD")} (CS P1.3)`,"Shared; test points on every line"],
+   ["eUSCI_B2 I²C","P7.0 / P7.1",a("L","OLED header J4")+" + RESET P3.7","No pull-ups on the board"],
+   ["eUSCI_A0 UART","P2.0 / P2.1",a("E","MSP-FET back-channel"),"To the Python dashboard"],
+   ["Spy-Bi-Wire","TEST / RST",a("E","J11"),"Programming"]]},
+  {title:"Rails and links",head:["Net","Voltage","Source","Link","Feeds"],mono:[0,1,3],rows:[
+   ["VBAT","3.0–4.2 V",a("A","LiPo on J2"),"J5","U5, U4"],
+   ["D3V3","3.3 V",`${a("A","U5")} (not fitted) or ${a("C","MSP-FET")}`,"J6","AD5941 digital, OLED; MCU via J10, IMU via J8, card via J9"],
+   ["A3V3","3.29 / 3.3 V",`${a("B","U4")} or ${a("C","MSP-FET")}`,"J7","AD5941 AVDD"],
+   ["AVCC","3.3 V",a("D","FB1 from DVCC"),"—","MCU analogue supply"]]}]
+};
+
+/* ===== Schematic Review Kit engine 1.0 · MIT licence ===== */
+/* Reads the global DESIGN object (see README.md for its fields) and renders the review.
+   Views: overview · findings · decisions · bring-up · one page per section · about. */
+
+/* Link helpers the design data may use. Function declarations are hoisted, so design.js can call them. */
+function TI(p){return `https://www.ti.com/lit/ds/symlink/${p}.pdf`;}
+function OP(q){return `https://octopart.com/search?q=${encodeURIComponent(q)}`;}
+
+const FAM=(typeof FAMILY!=="undefined"?FAMILY:[]), FSELF=(typeof FAMILY_SELF!=="undefined"?FAMILY_SELF:"");
+const M=DESIGN.meta, SEC=DESIGN.sections, DEC=DESIGN.decisions||[], STG=DESIGN.stages||[];
+
+/* ---------- state ---------- */
+const KEY=M.storageKey;
+let st={ok:{},note:{},dec:{},decNote:{}};
+try{const raw=localStorage.getItem(KEY); if(raw) st=Object.assign(st,JSON.parse(raw));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const iid=(s,i)=>s.id+i;
+const total=()=>SEC.reduce((a,s)=>a+s.items.length,0);
+const doneIn=s=>s.items.filter((_,i)=>st.ok[iid(s,i)]).length;
+const pillCls={ok:"p-ok",chk:"p-chk",dec:"p-dec"}, pillTxt={ok:"OK",chk:"CHECK",dec:"DECIDE"};
+const pill=k=>`<span class="pill ${pillCls[k]}">${pillTxt[k]}</span>`;
+const sectStatus=s=>{const ks=new Set(s.items.map(x=>x[5]));return ["ok","chk","dec"].filter(k=>ks.has(k));};
+const findings=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]!=="ok") f.push([s,x,k]);}));return f;};
+const cur_a=(c,v)=>c===v?'aria-current="page"':"";
+
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1800);}
+
+/* ---------- shell ---------- */
+function shell(){
+  document.getElementById("brand").innerHTML=`<small>${esc(M.kicker)}</small><b>${esc(M.title)}</b><span>${esc(M.sub)}</span>`;
+  if(!DEC.length) document.getElementById("pg-drow").hidden=true;
+  const a=M.author||{};
+  document.getElementById("credit").innerHTML=`Review by ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}<br><a href="#about">About, licence and datasheets</a>`;
+  document.getElementById("pagefoot").innerHTML=`<span>© ${esc(M.year||"")} ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}</span><span>Review page: <a href="#about">${esc((M.licence||{}).name||"")} licence</a> · Datasheets remain the property of their manufacturers and are linked, not copied.</span>`;
+}
+
+function renderNav(cur){
+  const grp={};SEC.forEach(s=>(grp[s.grp]=grp[s.grp]||[]).push(s));
+  const nf=findings().length;
+  let h=`<h4>Review</h4>
+   <a href="#overview" ${cur_a(cur,"overview")}><span class="k">◎</span>Overview<span></span></a>
+   <a href="#findings" ${cur_a(cur,"findings")}><span class="k">!</span>Findings<span class="cnt">${nf}</span></a>`;
+  if(DEC.length) h+=`<a href="#decisions" ${cur_a(cur,"decisions")}><span class="k">?</span>Decisions<span class="cnt">${Object.keys(st.dec).length}/${DEC.length}</span></a>`;
+  if(STG.length) h+=`<a href="#bringup" ${cur_a(cur,"bringup")}><span class="k">▸</span>${esc(M.bringupNav||"Bring-up plan")}<span></span></a>`;
+  for(const g in grp){h+=`<h4>${esc(g)}</h4>`;grp[g].forEach(s=>{const d=doneIn(s),n=s.items.length;
+    h+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><span class="k">${s.id}</span>${esc(s.nav||s.title)}<span class="cnt ${d===n?"done":""}">${d}/${n}</span></a>`;});}
+  h+=`<h4>Reference</h4><a href="#about" ${cur_a(cur,"about")}><span class="k">i</span>About and licence<span></span></a>`;
+  if(FAM.length>1){h+=`<h4>Other boards</h4>`;FAM.filter(f=>f.key!==FSELF).forEach(f=>h+=`<a href="${f.url}" target="_blank" rel="noopener"><span class="k">↗</span>${esc(f.name)}<span></span></a>`);}
+  document.getElementById("nav").innerHTML=h;
+  let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a><a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
+  if(DEC.length) m+=`<a href="#decisions" ${cur_a(cur,"decisions")}>Decisions</a>`;
+  SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.ic.split(" · ")[0])}</a>`);
+  if(STG.length) m+=`<a href="#bringup" ${cur_a(cur,"bringup")}>${esc(M.bringupNav||"Bring-up")}</a>`;
+  m+=`<a href="#about" ${cur_a(cur,"about")}>About</a>`;
+  document.getElementById("mobnav").innerHTML=m;
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
+  document.getElementById("pg-n").textContent=`${d} / ${t}`;
+  document.getElementById("pg-bar").style.width=(100*d/t)+"%";
+  document.getElementById("pg-d").textContent=`${Object.keys(st.dec).length} / ${DEC.length}`;
+  const c=document.querySelector('#mobnav [aria-current="page"]'); if(c) c.scrollIntoView({block:"nearest",inline:"center"});
+}
+
+/* ---------- diagram helper (used by design diagrams) ---------- */
+function node(id,x,y,w,t1,t2,sec){
+  return `<g class="node" tabindex="0" role="link" data-go="${sec}" aria-label="${esc(t1)} – section ${sec}">
+   <rect x="${x}" y="${y}" width="${w}" height="56" rx="7"/>
+   <rect class="badge" x="${x+8}" y="${y+8}" width="18" height="16" rx="3"/><text class="bl" x="${x+17}" y="${y+20}" text-anchor="middle">${sec}</text>
+   <text class="t1" x="${x+32}" y="${y+21}">${esc(t1)}</text><text class="t2" x="${x+10}" y="${y+43}">${esc(t2)}</text></g>`;
+}
+const LEG={usb:"var(--usb)",bat:"var(--bat)",sys:"var(--sys)"};
+const legend=l=>`<div class="sp legend">${l.map(([t,k])=>k==="ctl"?`<span><i class="d"></i>${esc(t)}</span>`:`<span><i style="border-color:${LEG[k]}"></i>${esc(t)}</span>`).join("")}</div>`;
+const tbl=(head,rows,mono=[])=>`<table class="tbl"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${mono.includes(i)?' class="m"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+/* ---------- views ---------- */
+function vOverview(){
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
+  const chk=SEC.reduce((a,s)=>a+s.items.filter(x=>x[5]==="chk").length,0);
+  const rows=SEC.map(s=>`<tr><td><a href="#${s.id}"><span class="mono" style="color:var(--accent);margin-right:8px">${s.id}</span>${esc(s.title)}</a></td><td class="m">${esc(s.ic)}</td><td>${sectStatus(s).map(pill).join(" ")}</td><td class="m">${doneIn(s)} / ${s.items.length}</td></tr>`).join("");
+  const last=DEC.length?`<div class="panel stat"><span>Decisions recorded</span><b>${Object.keys(st.dec).length}<small> / ${DEC.length}</small></b></div>`:`<div class="panel stat"><span>Parts on the sheet</span><b>${esc(M.partCount||"—")}</b></div>`;
+  return `<div class="head"><div class="crumb">Overview</div><h1>${esc(M.overviewHeading||M.title)}</h1>
+   <p class="lead">${esc(M.overviewLead||"")}</p>
+   ${M.tags?`<div class="meta">${M.tags.map(([l,u])=>u?`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`:`<span class="tag">${esc(l)}</span>`).join("")}</div>`:""}</div>
+  <div class="stats">
+   <div class="panel stat"><span>Items verified</span><b>${d}<small> / ${t}</small></b></div>
+   <div class="panel stat"><span>Sections</span><b>${SEC.length}</b></div>
+   <div class="panel stat"><span>Open checks</span><b>${chk}</b></div>
+   ${last}
+  </div>
+  ${(DESIGN.diagrams||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2>${legend(g.legend||[])}</div><div class="pb tree-wrap">${g.svg()}</div></div>`).join("")}
+  ${(DESIGN.tables||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2></div><div class="scroll">${tbl(g.head,g.rows,g.mono)}</div></div>`).join("")}
+  <div class="panel"><div class="ph"><h2>Sections</h2></div><div class="scroll"><table class="tbl"><thead><tr><th>Section</th><th>Parts</th><th>Status</th><th>Verified</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function vSection(s){
+  const i=SEC.indexOf(s),prev=SEC[i-1],next=SEC[i+1];
+  const imgTabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===0}">${esc(m[1])}</button>`).join("")}</div>`:"";
+  const where=s.sheet?`${esc(s.sheet)} · ${esc(s.grid)}`:`${esc(M.sheet||"Sheet")} · grid ${esc(s.grid)}`;
+  const viewer=s.img.length?`<div class="panel vpanel" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${where}</span><div class="sp">${imgTabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Expand to the full window (F)">Expand ⤢</button><a class="btn" id="full" href="${s.img[0][0]}" target="_blank" rel="noopener">Full size ↗</a></div></div>
+    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F to expand</span></div></div>`:"";
+  const rh=s.ruleHead||"Datasheet asks for";
+  const rows=s.items.map((x,k)=>{const id=iid(s,k),on=!!st.ok[id],nt=st.note[id]||"";
+   return `<div class="row ${on?"done":""}" data-id="${id}">
+    <input class="cb" type="checkbox" id="cb-${id}" ${on?"checked":""} aria-label="Verified: ${esc(x[0])}">
+    <div class="cell part txt"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>
+    <div class="cell c-job txt"><em>Job</em>${esc(x[2])}</div>
+    <div class="cell txt"><em>${esc(rh)}</em>${esc(x[3])}</div>
+    <div class="cell txt"><em>Ours</em>${esc(x[4])}</div>
+    <div class="st">${pill(x[5])}</div>
+    <button type="button" class="nbtn nb ${nt?"has":""}" data-note="${id}" aria-label="Note for ${esc(x[0])}" title="Add a note">✎</button>
+    ${nt?`<div class="noteedit"><textarea id="nt-${id}" data-nt="${id}" placeholder="Note">${esc(nt)}</textarea></div>`:""}
+   </div>`;}).join("");
+  const N=s.notes||{};const co=[];
+  if(N.dec) co.push(`<div class="panel callout dec"><h3>Decision</h3><p>${esc(N.dec)}${DEC.length?` <a href="#decisions">Record it →</a>`:""}</p></div>`);
+  if(N.chk) co.push(`<div class="panel callout chk"><h3>${esc(N.chkHead||"Tidy")}</h3><p>${esc(N.chk)}</p></div>`);
+  if(N.bench) co.push(`<div class="panel callout bench"><h3>Bench test</h3><p>${esc(N.bench)}</p></div>`);
+  if(N.fw) co.push(`<div class="panel callout fw"><h3>Firmware</h3><p>${esc(N.fw)}</p></div>`);
+  const d=doneIn(s);
+  const extra=s.extra?(s.extra==="PINS"?tbl(DESIGN.pins.head,DESIGN.pins.rows.map(r=>r.map(esc)),DESIGN.pins.mono):s.extra):"";
+  const after=DEC.length?["#decisions","Decisions"]:["#findings","Findings"];
+  return `<div class="head"><div class="crumb">Section ${s.id} · ${esc(s.grp)}</div><h1>${esc(s.title)}</h1><p class="lead">${esc(s.lead)}</p>
+   <div class="meta"><span class="tag"><span class="mono">${esc(s.ic)}</span></span>${s.ds.map(d=>`<a class="tag" href="${d[1]}" target="_blank" rel="noopener">${esc(d[0])}</a>`).join("")}</div></div>
+  ${viewer}
+  <div class="panel checks"><div class="ph"><h2>Component checklist</h2><span class="mono" style="font-size:12px;color:var(--mute)" id="sec-cnt">${d} of ${s.items.length} verified</span><div class="sp"><button class="btn" type="button" id="all">Mark all OK items verified</button></div></div>
+   <div class="row hdr"><span></span><span>Part</span><span class="c-job">Job</span><span>${esc(rh)}</span><span>Ours</span><span>Status</span><span></span></div>${rows}</div>
+  ${extra?`<div class="panel"><div class="ph"><h2>${esc(s.extraHead||"Table")}</h2></div><div class="scroll">${extra}</div></div>`:""}
+  ${co.length?`<div class="callouts">${co.join("")}</div>`:""}
+  <div class="pager">${prev?`<a href="#${prev.id}"><span>← Previous</span>${prev.id} · ${esc(prev.title)}</a>`:`<a href="#overview"><span>← Back</span>Overview</a>`}${next?`<a class="next" href="#${next.id}"><span>Next →</span>${next.id} · ${esc(next.title)}</a>`:`<a class="next" href="${after[0]}"><span>Next →</span>${after[1]}</a>`}</div>`;
+}
+
+function vFindings(){
+  const f=findings();
+  const grpd=k=>f.filter(([,x])=>x[5]===k);
+  const block=(k,h,p)=>{const L=grpd(k);if(!L.length) return "";
+    return `<div class="panel"><div class="ph"><h2>${h}</h2><span class="mono" style="font-size:12px;color:var(--mute)">${L.length}</span></div>
+     <div class="scroll"><table class="tbl"><thead><tr><th>Sec.</th><th>Part</th><th>${esc("Datasheet asks for")}</th><th>Ours</th><th></th></tr></thead><tbody>
+     ${L.map(([s,x,i])=>`<tr><td class="m"><a href="#${s.id}">${s.id}</a></td><td><b class="mono" style="font-size:12.5px">${esc(x[0])}</b><div class="mono" style="font-size:11.5px;color:var(--mute)">${esc(x[1])}</div></td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${st.ok[iid(s,i)]?'<span class="pill p-ok">DONE</span>':pill(k)}</td></tr>`).join("")}
+     </tbody></table></div>${p?`<div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">${p}</div>`:""}</div>`;};
+  return `<div class="head"><div class="crumb">Review</div><h1>Findings</h1><p class="lead">${esc(M.findingsLead||"Every item that is not a plain match with its datasheet, gathered from all sections. CHECK means something to confirm or fix; DECIDE means a deliberate trade-off that needs agreeing.")}</p></div>
+   ${block("chk","To check or fix","")}${block("dec","Trade-offs to agree","")}${f.length?"":`<div class="panel pb">No open findings.</div>`}`;
+}
+
+function vDecisions(){
+  return `<div class="head"><div class="crumb">Meeting</div><h1>Design decisions</h1><p class="lead">${esc(M.decisionsLead||"Choices that are right on paper but are trade-offs. Record what is agreed; it is included in the copied summary.")}</p></div>
+  ${DEC.map((d,k)=>`<div class="panel dcard"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="pill p-dec">D${k+1}</span><span class="q">${esc(d.q)}</span><a class="tag" href="#${d.sec}" style="margin-left:auto">Section ${d.sec}</a></div>
+   <p class="why">${esc(d.why)}</p>
+   <div class="opts" role="radiogroup" aria-label="${esc(d.q)}">${d.opts.map((o,j)=>`<label class="opt"><input type="radio" name="${d.id}" value="${j}" ${String(st.dec[d.id])===String(j)?"checked":""}>${esc(o)}</label>`).join("")}</div>
+   <textarea id="dn-${d.id}" data-dn="${d.id}" placeholder="Agreed action or reasoning">${esc(st.decNote[d.id]||"")}</textarea></div>`).join("")}`;
+}
+
+function vBringup(){
+  return `<div class="head"><div class="crumb">${esc(M.bringupCrumb||"First board")}</div><h1>${esc(M.bringupNav||"Bring-up plan")}</h1><p class="lead">${esc(M.bringupLead||"Power the first board up in stages, so that any fault shows up at the cheapest point. Letters refer to the sections.")}</p></div>
+  <div class="panel">${STG.map((x,k)=>`<div class="stage"><span class="n">${k+1}</span><div><h3>${esc(x[0])}</h3><ul>${x.slice(1).map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div></div>`).join("")}</div>`;
+}
+
+function vAbout(){
+  const a=M.author||{},L=M.licence||{};
+  const ds={};SEC.forEach(s=>s.ds.forEach(([n,u])=>{(ds[n]=ds[n]||{u,secs:[]}).secs.push(s.id);}));
+  const dsRows=Object.keys(ds).sort((x,y)=>x.localeCompare(y)).map(n=>[`<a href="${ds[n].u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`,esc(new URL(ds[n].u).hostname.replace(/^www\./,"")),ds[n].secs.map(id=>`<a href="#${id}">${id}</a>`).join(" · ")]);
+  return `<div class="head"><div class="crumb">Reference</div><h1>About this review</h1><p class="lead">${esc(M.aboutLead||"")}</p></div>
+  <div class="callouts">
+   <div class="panel callout"><h3>Author</h3><p><b>${esc(a.name||"")}</b>${a.role?`<br>${esc(a.role)}`:""}${a.org?`<br>${a.url?`<a href="${a.url}" target="_blank" rel="noopener">${esc(a.org)}</a>`:esc(a.org)}`:""}</p></div>
+   <div class="panel callout"><h3>Design</h3><p>${esc(M.designLine||"")}${M.repo?`<br><a href="${M.repo[1]}" target="_blank" rel="noopener">${esc(M.repo[0])} ↗</a>`:""}</p></div>
+   <div class="panel callout"><h3>Licence</h3><p>${esc(L.text||"")}${L.url?` <a href="${L.url}" target="_blank" rel="noopener">${esc(L.name)} licence ↗</a>`:""}</p></div>
+  </div>
+  <div class="panel"><div class="ph"><h2>How to read a section</h2></div><div class="pb" style="display:grid;gap:8px;font-size:13.5px;color:var(--ink2)">
+   <div>Each section shows the schematic crop, then one row per part or pin: what the part does, what its datasheet asks for, and what this design has.</div>
+   <div>${pill("ok")} matches the datasheet · ${pill("chk")} something to confirm or fix · ${pill("dec")} a deliberate trade-off to agree.</div>
+   <div>Tick an item once you have checked it yourself. Ticks and notes stay in this browser only; <b>Copy review summary</b> exports them as Markdown.</div></div></div>
+  <div class="panel"><div class="ph"><h2>Datasheets</h2><span class="mono" style="font-size:12px;color:var(--mute)">${dsRows.length} linked</span></div><div class="scroll">${tbl(["Document","Publisher site","Sections"],dsRows,[2])}</div>
+   <div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">Datasheets and application notes are linked at their publishers' sites and are not redistributed here. They remain © their manufacturers and are subject to their terms. Values quoted in the checklists are short extracts for review.</div></div>
+  ${M.sources?`<div class="panel"><div class="ph"><h2>Source files</h2></div><div class="scroll">${tbl(["File","What it is"],M.sources.map(([f,w])=>[`<span class="mono">${esc(f)}</span>`,esc(w)]))}</div></div>`:""}
+  ${M.disclaimer?`<div class="panel callout chk"><h3>Disclaimer</h3><p>${esc(M.disclaimer)}</p></div>`:""}
+  ${FAM.length>1?`<div class="panel"><div class="ph"><h2>Board family</h2></div><div class="scroll">${tbl(["Board","What it is",""],FAM.map(f=>[`<b>${esc(f.name)}</b>`,esc(f.what),f.key===FSELF?'<span class="pill p-ok">THIS PAGE</span>':`<a href="${f.url}" target="_blank" rel="noopener">Open ↗</a>`]))}</div></div>`:""}
+  <div class="panel"><div class="ph"><h2>Built with</h2></div><div class="pb" style="font-size:13px;color:var(--ink2)">Schematic Review Kit ${esc(DESIGN.kitVersion||"")} by ${esc(a.name||"")}. One <span class="mono">design.js</span> file per board; the page, styles and engine are shared, so every review has the same layout.</div></div>`;
+}
+
+/* ---------- viewer ---------- */
+function initViewer(){
+  const v=document.getElementById("viewer"),img=document.getElementById("vimg"); if(!v) return;
+  let s=1,x=0,y=0,fit=1;
+  const apply=()=>img.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  const P=document.getElementById("vpanel");
+  const doFit=()=>{const w=img.naturalWidth||1,h=img.naturalHeight||1;v.style.height="";const big=P.classList.contains("max");const maxH=v.clientHeight;fit=v.clientWidth/w;if(!big&&h*fit<maxH){v.style.height=Math.max(300,Math.round(h*fit))+"px";}fit=Math.min(fit,v.clientHeight/h);s=fit;x=(v.clientWidth-w*s)/2;y=(v.clientHeight-h*s)/2;apply();};
+  const setMax=on=>{P.classList.toggle("max",on);document.body.classList.toggle("vmax",on);const b=document.getElementById("vmax");b.setAttribute("aria-pressed",on);b.textContent=on?"Close ✕":"Expand ⤢";requestAnimationFrame(doFit);};
+  document.getElementById("vmax").onclick=()=>setMax(!P.classList.contains("max"));
+  initViewer.key=e=>{if(e.target.closest&&e.target.closest("textarea,input")) return;if(e.key==="f"||e.key==="F") setMax(!P.classList.contains("max"));else if(e.key==="Escape"&&P.classList.contains("max")) setMax(false);};
+  const zoom=(f,cx=v.clientWidth/2,cy=v.clientHeight/2)=>{const ns=Math.min(Math.max(s*f,fit*0.8),fit*8);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply();};
+  img.onload=doFit; if(img.complete) doFit();
+  v.addEventListener("wheel",e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+  let drag=null;
+  v.addEventListener("pointerdown",e=>{drag={px:e.clientX,py:e.clientY,x,y};v.setPointerCapture(e.pointerId);v.classList.add("drag");});
+  v.addEventListener("pointermove",e=>{if(!drag)return;x=drag.x+e.clientX-drag.px;y=drag.y+e.clientY-drag.py;apply();});
+  const end=()=>{drag=null;v.classList.remove("drag");};
+  v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
+  v.addEventListener("dblclick",e=>{const r=v.getBoundingClientRect();zoom(2,e.clientX-r.left,e.clientY-r.top);});
+  document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const z=+b.dataset.z;z===0?doFit():zoom(z>0?1.4:1/1.4);});
+  document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{const sec=SEC.find(q=>q.id===cur);const m=sec.img[+b.dataset.img];img.src=m[0];document.getElementById("full").href=m[0];
+    document.querySelectorAll("[data-img]").forEach(o=>o.setAttribute("aria-pressed",o===b));});
+  window.onresize=doFit;
+}
+
+/* Trim each diagram's viewBox to what is drawn, so it sits centred and is never scaled up past 125 %. */
+function fitSvg(svg){
+  try{const b=svg.getBBox(),p=18,w=b.width+2*p,h=b.height+2*p;
+   svg.setAttribute("viewBox",`${Math.floor(b.x-p)} ${Math.floor(b.y-p)} ${Math.ceil(w)} ${Math.ceil(h)}`);
+   svg.style.maxWidth=Math.round(w*1.25)+"px"; svg.style.setProperty("--minw",Math.round(Math.min(900,w))+"px");}catch(e){}
+}
+
+/* ---------- router ---------- */
+/* ---------- side panel: a section summary opened from a diagram, so the diagram stays in view ---------- */
+function peek(id,g){
+  const s=SEC.find(q=>q.id===id); if(!s) return;
+  const p=document.getElementById("peek");
+  document.querySelectorAll("svg.tree .node.sel").forEach(n=>n.classList.remove("sel"));
+  document.querySelectorAll(`svg.tree .node[data-go="${id}"]`).forEach(n=>n.classList.add("sel"));
+  const d=doneIn(s);
+  p.innerHTML=`<div class="pk-head"><span class="k">${s.id}</span><div><div class="crumb">${esc(s.grp)}</div><h2>${esc(s.title)}</h2></div><button class="btn icon" type="button" id="pk-x" aria-label="Close panel">✕</button></div>
+   <div class="pk-body"><p class="lead" style="font-size:13.5px">${esc(s.lead)}</p>
+   <div class="meta"><span class="tag"><span class="mono">${esc(s.ic)}</span></span>${s.ds.map(x=>`<a class="tag" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>
+   ${s.img.length?`<a class="pk-img" href="#${s.id}" title="Open the full section"><img src="${s.img[0][0]}" alt="${esc(s.title)} schematic"></a>`:""}
+   <div class="pk-list">${s.items.map(x=>`<div class="pk-row"><div><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span><div class="pk-ours">${esc(x[4])}</div></div>${pill(x[5])}</div>`).join("")}</div></div>
+   <div class="pk-foot"><span class="mono">${d} / ${s.items.length} verified</span><a class="btn primary" href="#${s.id}">Open section ${s.id} →</a></div>`;
+  p.hidden=false; document.body.classList.add("peeking");
+  document.getElementById("pk-x").onclick=closePeek;
+  if(g&&g.focus) g.focus({preventScroll:true});
+}
+function closePeek(){const p=document.getElementById("peek");if(p.hidden) return;p.hidden=true;document.body.classList.remove("peeking");document.querySelectorAll("svg.tree .node.sel").forEach(n=>n.classList.remove("sel"));}
+document.addEventListener("keydown",e=>{if(e.key==="Escape") closePeek(); if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
+
+let cur="overview";
+const VIEWS={overview:vOverview,findings:vFindings,about:vAbout};
+if(DEC.length) VIEWS.decisions=vDecisions;
+if(STG.length) VIEWS.bringup=vBringup;
+function route(){
+  const h=(location.hash||"#overview").slice(1);
+  const sec=SEC.find(s=>s.id===h);
+  cur=sec?h:(VIEWS[h]?h:"overview");
+  closePeek(); document.body.classList.remove("vmax"); window.onresize=null;
+  document.getElementById("view").innerHTML=sec?vSection(sec):VIEWS[cur]();
+  document.title=sec?`${sec.id} · ${sec.title} — ${M.docTitle}`:M.docTitle;
+  renderNav(cur);
+  if(sec) initViewer(); else document.querySelectorAll("svg.tree").forEach(fitSvg);
+  document.querySelectorAll("[data-go]").forEach(g=>{const go=()=>g.closest("svg.tree")&&!sec?peek(g.dataset.go,g):(location.hash=g.dataset.go);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
+  window.scrollTo(0,0);
+}
+const VIEW=document.getElementById("view");
+VIEW.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.classList.contains("cb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked) st.ok[id]=1; else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
+    const sec=SEC.find(s=>s.id===cur);const c=document.getElementById("sec-cnt");if(c&&sec)c.textContent=`${doneIn(sec)} of ${sec.items.length} verified`;}
+  if(t.type==="radio"){st.dec[t.name]=t.value;save();renderNav(cur);}
+});
+VIEW.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.nt){const v=t.value.trim();if(v) st.note[t.dataset.nt]=t.value; else delete st.note[t.dataset.nt];save();}
+  if(t.dataset.dn){st.decNote[t.dataset.dn]=t.value;save();}
+});
+VIEW.addEventListener("click",e=>{
+  const b=e.target.closest("[data-note]");
+  if(b){const row=b.closest(".row");let ed=row.querySelector(".noteedit");if(!ed){ed=document.createElement("div");ed.className="noteedit";ed.innerHTML=`<textarea id="nt-${b.dataset.note}" data-nt="${b.dataset.note}" placeholder="Note"></textarea>`;row.appendChild(ed);}ed.querySelector("textarea").focus();return;}
+  if(e.target.id==="all"){const sec=SEC.find(s=>s.id===cur);sec.items.forEach((x,k)=>{if(x[5]==="ok") st.ok[iid(sec,k)]=1;});save();route();toast("OK items marked verified");}
+});
+function summary(){
+  let o=`# ${M.summaryTitle||M.docTitle} — summary\n\n`;
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=`Verified ${d} of ${t} items.\n`;
+  if(DEC.length){o+=`\n## Decisions\n`;DEC.forEach((x,k)=>{const v=st.dec[x.id];o+=`- D${k+1} ${x.q}: ${v!==undefined?x.opts[+v]:"not recorded"}${st.decNote[x.id]?` — ${st.decNote[x.id]}`:""}\n`;});}
+  o+=`\n## Open checks\n`;SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]==="chk"&&!st.ok[iid(s,k)]) o+=`- ${s.id} ${x[0]}: ${x[4]}\n`;}));
+  const notes=[];SEC.forEach(s=>s.items.forEach((x,k)=>{const n=st.note[iid(s,k)];if(n) notes.push(`- ${s.id} ${x[0]}: ${n}`);}));
+  if(notes.length) o+=`\n## Notes\n${notes.join("\n")}\n`;
+  return o;
+}
+document.getElementById("copy").addEventListener("click",()=>{const txt=summary();
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("Summary copied"),()=>fallback(txt));}else fallback(txt);});
+function fallback(txt){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Summary copied");}catch(e){toast("Copy blocked — select the text manually");}ta.remove();}
+window.addEventListener("hashchange",route);
+shell();
+route();
+</script>
+<script src="../app-update.js" defer></script>
+</body>
+</html>
