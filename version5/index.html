@@ -580,7 +580,7 @@ function renderNav(cur){
   let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a>`;
   if(!GUIDE) m+=`<a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
   if(!GUIDE&&FAB.length) m+=`<a href="#fab" ${cur_a(cur,"fab")}>Fabrication</a>`;
-  SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.ic.split(" · ")[0])}</a>`);
+  SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.nav||s.ic.split(" · ")[0])}</a>`);
   if(STG.length) m+=`<a href="#bringup" ${cur_a(cur,"bringup")}>${esc(M.bringupNav||"Bring-up")}</a>`;
   m+=`<a href="#about" ${cur_a(cur,"about")}>About</a>`;
   document.getElementById("mobnav").innerHTML=m;

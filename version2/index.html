@@ -445,7 +445,7 @@ const S=[
  ruleHead:"Should be",
  items:[
   ["Verison_2_BOM.csv","exported earlier","Bill of materials","Same values as the schematic","Out of date: R3/R4 175k/100k (sheet 17.4k/10k), C5 200n (220p), C19 200p (220p), R1/R2 100 Ω (330/470), J11 4-pin (5-pin). Re-export before ordering","chk"],
-  ["File name","Verison_2_BOM.csv","—","—","Typo in the file name","chk"],
+  ["File name","Verison_2_BOM.csv","—","—","Spelt \"Verison\" in the repo, so search for that spelling","chk"],
   ["Title block","'Georges Multisense Version 1'","Sheet title","Matches the board name","The file is Version_2 and the silkscreen reads Board V1.0 (as noted in the handover)","chk"],
   ["Libraries","symbols in ~/Downloads","Portability","Project-local libraries","Five symbols and five footprint libraries point outside the project; another user will see warnings","chk"],
   ["ERC","14 warnings","Electrical check","No errors","Library paths, two symbol mismatches, SW2 unit B. No wiring errors","ok"],
@@ -610,7 +610,7 @@ function renderNav(cur){
   let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a>`;
   if(!GUIDE) m+=`<a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
   if(!GUIDE&&FAB.length) m+=`<a href="#fab" ${cur_a(cur,"fab")}>Fabrication</a>`;
-  SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.ic.split(" · ")[0])}</a>`);
+  SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.nav||s.ic.split(" · ")[0])}</a>`);
   if(STG.length) m+=`<a href="#bringup" ${cur_a(cur,"bringup")}>${esc(M.bringupNav||"Bring-up")}</a>`;
   m+=`<a href="#about" ${cur_a(cur,"about")}>About</a>`;
   document.getElementById("mobnav").innerHTML=m;
