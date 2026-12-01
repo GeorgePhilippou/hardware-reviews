@@ -223,20 +223,41 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:tra
 .vpanel.max .viewer{height:auto!important;border-radius:0}
 body.vmax{overflow:hidden}
 [hidden]{display:none!important}
+
+/* guide mode: read-only rows, no tick or status columns */
+.checks.guide .row{grid-template-columns:150px 1fr 1fr 1fr}
+.callout.know{border-left-color:var(--accent)}
+.callout.know p+p{margin-top:4px}
+/* layout checklist rows */
+.checks .lrow{grid-template-columns:28px minmax(200px,1fr) 1.6fr 28px}
+.checks .lrow .cell b{font-weight:600;font-size:13px}
+.lay .ph h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--sys);margin-right:8px;vertical-align:1px}
+.done-banner{border-left-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.side .tools{display:grid;gap:8px}
+.side .tools2{display:grid;grid-template-columns:1fr auto;gap:6px}
+#pg-lbarw{margin-top:-2px}
+@media (max-width:1100px){.checks.guide .row{grid-template-columns:130px 1fr 1fr}}
+@media (max-width:760px){.checks.guide .row,.checks .lrow{grid-template-columns:1fr;gap:6px}.checks .lrow{grid-template-columns:28px 1fr 28px}.checks .lrow>.cell{grid-column:2 / 3}.checks .lrow>.nb{grid-column:3;grid-row:1}}
+@media (max-width:760px){.checks.guide .row>.cell{grid-column:auto}}
 </style>
 <body>
 <div class="app">
   <aside class="side" aria-label="Review navigation">
     <div class="brand" id="brand"></div>
-    <div class="prog" aria-live="polite">
-      <div class="row"><span>Items verified</span><b id="pg-n">0 / 0</b></div>
+    <div class="prog" id="prog" aria-live="polite">
+      <div class="row"><span>Schematic checks</span><b id="pg-n">0 / 0</b></div>
       <div class="bar"><i id="pg-bar" style="width:0%"></i></div>
-      <div class="row" id="pg-drow"><span>Decisions recorded</span><b id="pg-d">0 / 0</b></div>
+      <div class="row" id="pg-lrow"><span>Layout checks</span><b id="pg-l">0 / 0</b></div>
+      <div class="bar" id="pg-lbarw"><i id="pg-lbar" style="width:0%"></i></div>
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="foot">
-      <button class="btn" id="copy" type="button">Copy review summary</button>
-      <span>Ticks, notes and decisions are saved in this browser only.</span>
+      <div class="tools" id="tools">
+        <button class="btn" id="copy" type="button">Copy review summary</button>
+        <div class="tools2"><button class="btn" id="export" type="button" title="Download your ticks and notes as a file">Export progress</button><button class="btn" id="import" type="button" title="Load ticks and notes from an exported file">Import</button></div>
+        <input type="file" id="importf" accept=".json,application/json" hidden>
+        <span>Ticks and notes are saved in this browser. Export them to keep a copy.</span>
+      </div>
       <span class="credit" id="credit"></span>
     </div>
   </aside>
@@ -261,6 +282,7 @@ const HO="https://github.com/GeorgePhilippou/portable-potentiostat-handover-pers
 const S=[
 {id:"A",grp:"Power",nav:"Battery and digital 3.3 V",title:"Battery input and digital 3.3 V",ic:"J2 · J5 · U5 TLV70033 · J6",sheet:"Power Electronics block",grid:"bottom right",
  lead:"A LiPo cell on J2 feeds both regulators through link J5. U5 makes D3V3, which reaches the rest of the board through link J6. On the handover board U5 is not fitted, and the rails are fed from the MSP-FET instead (section C).",
+ know:["The board has no fuse, charger or reverse-polarity protection, so use a pack with its own protection circuit. JST PH battery leads are not wired the same way by every vendor: check that the red lead lands on J2 pin 1 before plugging in.","On the handover board U5 is not fitted. D3V3 comes from the MSP-FET (section C). If you fit U5, use 1 µF for C28 rather than 100 nF."],
  ds:[["TI TLV700",TI("tlv700")],["JST PH series",OP("B2B-PH-K-S")]],
  img:[["img/v2_power.webp","Power electronics"]],
  items:[
@@ -288,6 +310,7 @@ const S=[
   ["J7","2-pin link","A3V3 isolate","—","Pin 2 = regulator, pin 1 = A3V3 rail. Open it before injecting A3V3 from outside","ok"]]},
 {id:"C",grp:"Power",nav:"Rail links and bench power",title:"Rail links and the handover power arrangement",ic:"J6 · J7 · J8 · J9 · J10",sheet:"several blocks",grid:"—",
  lead:"Every load has its own 2-pin link, so each rail can be isolated, measured or fed from a bench supply. This is what makes the board a good development platform.",
+ know:["With J8 or J9 open, the MCU still drives the shared SPI lines into the unpowered IMU or card, which can power them through their input diodes. Keep those pins low or high-impedance in firmware while the link is open."],
  ds:[["TI MSP-FET","https://www.ti.com/tool/MSP-FET"],["Handover hardware guide",HO+"/blob/main/docs/HARDWARE.md"]],
  img:[["img/v2_power.webp","Regulator links"],["img/v2_mcu_pwr.webp","J10 (MCU)"],["img/v2_imu.webp","J8 (IMU)"],["img/v2_sd.webp","J9 (microSD)"]],
  ruleHead:"Link joins",
@@ -302,6 +325,7 @@ const S=[
  notes:{bench:"Measure each rail's current by putting a meter across its open link. Check the total against the MSP-FET's target-power limit before adding the IMU and card."}},
 {id:"D",grp:"MCU",nav:"MCU supply",title:"MSP430FR5994 supply and filtering",ic:"U1 MSP430FR5994 · J10",sheet:"MCU Power and Filtering block",grid:"top right",
  lead:"Three DVCC pairs behind link J10, and AVCC through a ferrite bead. No crystals are fitted; the MCU runs from its internal oscillators.",
+ know:["AVCC has only 100 nF behind the ferrite bead, below TI's 1 µF + 100 nF suggestion. The MSP430's ADC is not used on this board, so it does not matter here."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
  img:[["img/v2_mcu_pwr.webp","Supply and filtering"],["img/v2_mcu.webp","Whole MCU block"]],
  items:[
@@ -324,6 +348,7 @@ const S=[
   ["UART","P2.0 TXD · P2.1 RXD","Back-channel","eUSCI_A0","To the dashboard","ok"]]},
 {id:"F",grp:"MCU",nav:"Pins, LEDs and test points",title:"Pin allocation, LEDs and test points",ic:"U1 · D1 · D2 · TP1–TP10",sheet:"MSP430FR5994 block",grid:"top right",
  lead:"21 of the 80 pins are used. Test points on the shared SPI bus and both interrupts make the board easy to probe with a logic analyser.",
+ know:["The older BOM file lists 100 Ω for R1 and R2. Check what is fitted: with 100 Ω each LED draws about 13 mA instead of 3–4 mA."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
  img:[["img/v2_mcu.webp","MCU block"],["img/v2_leds.webp","Debug LEDs"]],
  extra:"PINS",extraHead:"Pins in use",
@@ -337,6 +362,7 @@ const S=[
   ["P2.3","—","Electrode switch","—","Not connected on this board: firmware writes to P2.3 do nothing (Version 5 adds the switch)","ok"]]},
 {id:"G",grp:"Electrochemistry",nav:"AD5941 supply and references",title:"AD5941 supplies and reference capacitors",ic:"U2 AD5941",sheet:"Analogue Front End block",grid:"bottom left",
  lead:"AVDD comes from A3V3, DVDD and IOVDD from D3V3. The internal regulators and references each need their own capacitor.",
+ know:["C18 on VZERO0 is 1 µF rather than the suggested 100 nF. That is fine for DC techniques; it only makes VZERO settle more slowly after a change."],
  ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")]],
  img:[["img/v2_afe.webp","AD5941"],["img/v2_afe_dec.webp","Reference capacitors"]],
  items:[
@@ -352,6 +378,7 @@ const S=[
   ["Grounds","EXP and all GND pins","Ground","All to ground","All on GND","ok"]]},
 {id:"H",grp:"Electrochemistry",nav:"AD5941 loop and clock",title:"AD5941 TIA, filter, calibration and clock",ic:"U2 AD5941 · R5 · C5 · C7",sheet:"Analogue Front End block",grid:"bottom left",
  lead:"The low-power potentiostat loop used by every technique in the handover firmware. The high-speed TIA pin DE0 is not routed, which limits impedance (EIS) work.",
+ know:["C5 is 220 pF in the schematic but 200 nF in the older BOM file. The two behave very differently, so check which one is fitted on your board.","DE0 is not routed, so impedance measurements (EIS) can only use the low-power TIA. See the EIS notes in the handover repo.","C7 is 220 nF rather than 1 µF, so the low-pass filter is faster and filters less. Check the RFILTER setting in firmware."],
  ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")]],
  img:[["img/v2_afe.webp","AD5941"]],
  items:[
@@ -390,6 +417,7 @@ const S=[
   ["INT2 · ASDx · ASCx · OCSB · OSDO","open","Unused","Do not connect","All open","ok"]]},
 {id:"K",grp:"Motion and storage",nav:"microSD",title:"microSD card",ic:"J1 · J9",sheet:"MicroSD block",grid:"middle left",
  lead:"Card in SPI mode on the shared bus, powered through link J9.",
+ know:["The card has no pull-ups on CMD, DAT0, DAT1 or DAT2. Most cards work, but MISO floats when nothing drives it.","The BOM links the XKB XKTF-015-N datasheet but the footprint is a Hirose DM3AT. Check that the part you order matches the footprint."],
  ds:[["XKB XKTF-015-N","https://www.lcsc.com/datasheet/lcsc_datasheet_2110151630_XKB-Connectivity-XKTF-015-N_C381082.pdf"],["Hirose DM3AT",OP("DM3AT-SF-PEJM5")]],
  img:[["img/v2_sd.webp","microSD"]],
  ruleHead:"Datasheet / SD spec asks for",
@@ -401,6 +429,7 @@ const S=[
   ["Footprint","Hirose DM3AT","Part","Datasheet and footprint should match","BOM datasheet is the XKB XKTF-015-N, footprint is the Hirose DM3AT. Check before ordering","chk"]]},
 {id:"L",grp:"Motion and storage",nav:"OLED header",title:"OLED breakout header",ic:"J4",sheet:"To OLED Break out Board block",grid:"middle",
  lead:"An 8-pin socket for a small I²C OLED module, used for on-board status. The handover setup leaves it unplugged.",
+ know:["There are no I²C pull-ups on the board; it relies on the OLED module's own."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
  img:[["img/v2_oled.webp","J4"]],
  items:[
@@ -408,8 +437,9 @@ const S=[
   ["Pins 7 · 8","SCL · SDA","I²C","Pull-ups required on SCL and SDA","None on the board: relies on the module's own pull-ups","chk"],
   ["Pin 5","RESET","Module reset","—","P3.7","ok"],
   ["Pins 3 · 4 · 6","open","Unused","—","Not connected","ok"]]},
-{id:"M",grp:"Build files",nav:"BOM and files",title:"BOM, fabrication files and housekeeping",ic:"BOM · Gerbers · ERC",sheet:"project files",grid:"—",
- lead:"Things to know before ordering a copy of this board from its files.",
+{id:"M",grp:"Build files",nav:"BOM and files",title:"BOM and fabrication files",ic:"BOM · Gerbers · ERC",sheet:"project files",grid:"—",
+ lead:"The files you need to order a copy of this board, and what to know about them.",
+ know:["The BOM file is older than the schematic. Re-export it from KiCad before ordering: R3/R4, C5, C19, R1/R2 and J11 all differ.","Some symbol and footprint libraries point outside the project folder, so KiCad will warn about them on another computer. The board itself is unaffected."],
  ds:[["Handover board drawings",HO+"/tree/main/docs/hardware"]],
  img:[],
  ruleHead:"Should be",
@@ -480,9 +510,9 @@ const DESIGN={
  kitVersion:"1.0",
  meta:{
   docTitle:"Version 2 Portable Potentiostat · Hardware Guide", kicker:"Portable potentiostat · Version 2", title:"Hardware guide", sub:"Version_2.kicad_sch · KiCad 8 · development board",
-  year:"2026", storageKey:"v2-schematic-review-v1", summaryTitle:"Version 2 hardware review", sheet:"Version_2.kicad_sch", partCount:"74",
+  mode:"guide", boardSize:"Dev board", year:"2026", storageKey:"v2-schematic-review-v1", summaryTitle:"Version 2 hardware review", sheet:"Version_2.kicad_sch", partCount:"74",
   overviewHeading:"Portable potentiostat: how the board works",
-  overviewLead:"The MSP430FR5994 and AD5941 development board used by the portable-potentiostat handover. Every rail has its own link, so each part can be isolated, measured and powered on its own. Each IC is checked part by part against its datasheet. Click a block to see its section beside the diagram.",
+  overviewLead:"The MSP430FR5994 and AD5941 development board used by the portable-potentiostat handover. Every rail has its own link, so each part can be isolated, measured and powered on its own. Each section explains one block, part by part, with its datasheet's recommendation beside what the board uses. Click a block to see its section beside the diagram.",
   tags:[["MSP430FR5994"],["AD5941"],["BMI270"],["Firmware and dashboard ↗",HO]],
   author:{name:"George Philippou",role:"PhD researcher",org:"Non-Invasive Bioelectronics Lab, University of Manchester",url:"https://github.com/Non-Invasive-Bioelectronics-Lab"},
   licence:{name:"MIT",url:"https://opensource.org/license/mit",text:"This guide and the kit that builds it are released under the MIT licence, like the handover firmware and dashboard. Datasheets, application notes and vendor code keep their own terms."},
@@ -490,7 +520,6 @@ const DESIGN={
   repo:["Portable potentiostat handover (firmware, dashboard, guides)",HO],
   aboutLead:"A hardware breakdown of the board in the portable-potentiostat repository: what each part does, what its datasheet asks for and what the board has, so others can understand, reproduce and debug it.",
   sources:[["Version_2.kicad_sch","Schematic (title block reads 'Georges Multisense Version 1')"],["Version_2.kicad_pcb","Board layout"],["Verison_2_BOM.csv","Bill of materials (out of date: see section M)"],["Version_2_GerberFiles.zip","Fabrication outputs"]],
-  findingsLead:"Items that differ from the datasheet, the BOM or the handover setup. The board works as documented in the handover repo; these are what to watch when building or modifying one.",
   bringupNav:"Set up a board", bringupCrumb:"Getting started", bringupLead:"The power and test arrangement used in the handover, in order. Letters refer to the sections; the handover repo has the full software steps.",
   disclaimer:"Research hardware, not a medical device. Values were checked against the linked datasheets and the board was bench tested for the handover; there is no guarantee of fitness for any purpose. Measure both rails when commissioning a new board."
  },
@@ -514,29 +543,43 @@ const DESIGN={
 };
 
 /* ===== Schematic Review Kit engine 1.0 · MIT licence ===== */
-/* Reads the global DESIGN object (see README.md for its fields) and renders the review.
-   Views: overview · findings · decisions · bring-up · one page per section · about. */
+/* Reads the global DESIGN object (see README.md for its fields) and renders the page.
+   Two modes, set by DESIGN.meta.mode:
+   "guide" – a read-only explanation of a finished board: no ticks, statuses, findings or notes.
+   "check" (default) – a working checklist: schematic ticks per part, layout ticks per section,
+   a board-wide "before fabrication" list, open findings, notes and export/import of progress.
+   Views: overview · findings · fab · bring-up · one page per section · about. */
 
 /* Link helpers the design data may use. Function declarations are hoisted, so design.js can call them. */
 function TI(p){return `https://www.ti.com/lit/ds/symlink/${p}.pdf`;}
 function OP(q){return `https://octopart.com/search?q=${encodeURIComponent(q)}`;}
 
 const FAM=(typeof FAMILY!=="undefined"?FAMILY:[]), FSELF=(typeof FAMILY_SELF!=="undefined"?FAMILY_SELF:"");
-const M=DESIGN.meta, SEC=DESIGN.sections, DEC=DESIGN.decisions||[], STG=DESIGN.stages||[];
+const M=DESIGN.meta, SEC=DESIGN.sections, STG=DESIGN.stages||[], FAB=DESIGN.fab||[];
+const GUIDE=M.mode==="guide";
 
 /* ---------- state ---------- */
 const KEY=M.storageKey;
-let st={ok:{},note:{},dec:{},decNote:{}};
-try{const raw=localStorage.getItem(KEY); if(raw) st=Object.assign(st,JSON.parse(raw));}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+let st={ok:{},note:{},lay:{}};
+const load=o=>{st=Object.assign({ok:{},note:{},lay:{}},o||{});};
+if(!GUIDE){try{const raw=localStorage.getItem(KEY); if(raw) load(JSON.parse(raw));}catch(e){}}
+const save=()=>{if(GUIDE) return;st.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const iid=(s,i)=>s.id+i;
+const lid=(s,i)=>"L"+s.id+i, fid=(g,i)=>"F"+g+"-"+i;
+const LAY=s=>s.layout||[];
 const total=()=>SEC.reduce((a,s)=>a+s.items.length,0);
 const doneIn=s=>s.items.filter((_,i)=>st.ok[iid(s,i)]).length;
-const pillCls={ok:"p-ok",chk:"p-chk",dec:"p-dec"}, pillTxt={ok:"OK",chk:"CHECK",dec:"DECIDE"};
+const layDone=s=>LAY(s).filter((_,i)=>st.lay[lid(s,i)]).length;
+const fabTotal=()=>FAB.reduce((a,g)=>a+g.items.length,0);
+const fabDone=()=>FAB.reduce((a,g,k)=>a+g.items.filter((_,i)=>st.lay[fid(k,i)]).length,0);
+const layTotal=()=>SEC.reduce((a,s)=>a+LAY(s).length,0)+fabTotal();
+const layAll=()=>SEC.reduce((a,s)=>a+layDone(s),0)+fabDone();
+const secN=s=>s.items.length+LAY(s).length, secD=s=>doneIn(s)+layDone(s);
+const pillCls={ok:"p-ok",chk:"p-chk",dec:"p-dec"}, pillTxt={ok:"OK",chk:"CHECK",dec:"TRADE-OFF"};
 const pill=k=>`<span class="pill ${pillCls[k]}">${pillTxt[k]}</span>`;
 const sectStatus=s=>{const ks=new Set(s.items.map(x=>x[5]));return ["ok","chk","dec"].filter(k=>ks.has(k));};
-const findings=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]!=="ok") f.push([s,x,k]);}));return f;};
+const findings=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]!=="ok"&&!st.ok[iid(s,k)]) f.push([s,x,k]);}));return f;};
 const cur_a=(c,v)=>c===v?'aria-current="page"':"";
 
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1800);}
@@ -544,35 +587,38 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 /* ---------- shell ---------- */
 function shell(){
   document.getElementById("brand").innerHTML=`<small>${esc(M.kicker)}</small><b>${esc(M.title)}</b><span>${esc(M.sub)}</span>`;
-  if(!DEC.length) document.getElementById("pg-drow").hidden=true;
   const a=M.author||{};
-  document.getElementById("credit").innerHTML=`Review by ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}<br><a href="#about">About, licence and datasheets</a>`;
-  document.getElementById("pagefoot").innerHTML=`<span>© ${esc(M.year||"")} ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}</span><span>Review page: <a href="#about">${esc((M.licence||{}).name||"")} licence</a> · Datasheets remain the property of their manufacturers and are linked, not copied.</span>`;
+  if(GUIDE){document.getElementById("prog").hidden=true;document.getElementById("tools").hidden=true;document.body.classList.add("guide");}
+  else if(!layTotal()) document.getElementById("pg-lrow").hidden=true;
+  document.getElementById("credit").innerHTML=`${GUIDE?"Guide":"Review"} by ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}<br><a href="#about">About, licence and datasheets</a>`;
+  document.getElementById("pagefoot").innerHTML=`<span>© ${esc(M.year||"")} ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}</span><span>${GUIDE?"Guide":"Review"} page: <a href="#about">${esc((M.licence||{}).name||"")} licence</a> · Datasheets remain the property of their manufacturers and are linked, not copied.</span>`;
 }
 
 function renderNav(cur){
   const grp={};SEC.forEach(s=>(grp[s.grp]=grp[s.grp]||[]).push(s));
   const nf=findings().length;
-  let h=`<h4>Review</h4>
-   <a href="#overview" ${cur_a(cur,"overview")}><span class="k">◎</span>Overview<span></span></a>
-   <a href="#findings" ${cur_a(cur,"findings")}><span class="k">!</span>Findings<span class="cnt">${nf}</span></a>`;
-  if(DEC.length) h+=`<a href="#decisions" ${cur_a(cur,"decisions")}><span class="k">?</span>Decisions<span class="cnt">${Object.keys(st.dec).length}/${DEC.length}</span></a>`;
+  let h=`<h4>${GUIDE?"Guide":"Review"}</h4>
+   <a href="#overview" ${cur_a(cur,"overview")}><span class="k">◎</span>Overview<span></span></a>`;
+  if(!GUIDE) h+=`<a href="#findings" ${cur_a(cur,"findings")}><span class="k">!</span>Open findings<span class="cnt ${nf?"":"done"}">${nf}</span></a>`;
+  if(!GUIDE&&FAB.length){const fd=fabDone(),ft=fabTotal();h+=`<a href="#fab" ${cur_a(cur,"fab")}><span class="k">✓</span>${esc(M.fabNav||"Before fabrication")}<span class="cnt ${fd===ft?"done":""}">${fd}/${ft}</span></a>`;}
   if(STG.length) h+=`<a href="#bringup" ${cur_a(cur,"bringup")}><span class="k">▸</span>${esc(M.bringupNav||"Bring-up plan")}<span></span></a>`;
-  for(const g in grp){h+=`<h4>${esc(g)}</h4>`;grp[g].forEach(s=>{const d=doneIn(s),n=s.items.length;
-    h+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><span class="k">${s.id}</span>${esc(s.nav||s.title)}<span class="cnt ${d===n?"done":""}">${d}/${n}</span></a>`;});}
+  for(const g in grp){h+=`<h4>${esc(g)}</h4>`;grp[g].forEach(s=>{const d=secD(s),n=secN(s);
+    h+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><span class="k">${s.id}</span>${esc(s.nav||s.title)}${GUIDE?"<span></span>":`<span class="cnt ${d===n?"done":""}">${d===n?"✓ ":""}${d}/${n}</span>`}</a>`;});}
   h+=`<h4>Reference</h4><a href="#about" ${cur_a(cur,"about")}><span class="k">i</span>About and licence<span></span></a>`;
   if(FAM.length>1){h+=`<h4>Other boards</h4>`;FAM.filter(f=>f.key!==FSELF).forEach(f=>h+=`<a href="${f.url}" target="_blank" rel="noopener"><span class="k">↗</span>${esc(f.name)}<span></span></a>`);}
   document.getElementById("nav").innerHTML=h;
-  let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a><a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
-  if(DEC.length) m+=`<a href="#decisions" ${cur_a(cur,"decisions")}>Decisions</a>`;
+  let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a>`;
+  if(!GUIDE) m+=`<a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
+  if(!GUIDE&&FAB.length) m+=`<a href="#fab" ${cur_a(cur,"fab")}>Fabrication</a>`;
   SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.ic.split(" · ")[0])}</a>`);
   if(STG.length) m+=`<a href="#bringup" ${cur_a(cur,"bringup")}>${esc(M.bringupNav||"Bring-up")}</a>`;
   m+=`<a href="#about" ${cur_a(cur,"about")}>About</a>`;
   document.getElementById("mobnav").innerHTML=m;
-  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
+  if(!GUIDE){const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0),lt=layTotal(),ld=layAll();
   document.getElementById("pg-n").textContent=`${d} / ${t}`;
   document.getElementById("pg-bar").style.width=(100*d/t)+"%";
-  document.getElementById("pg-d").textContent=`${Object.keys(st.dec).length} / ${DEC.length}`;
+  document.getElementById("pg-l").textContent=`${ld} / ${lt}`;
+  document.getElementById("pg-lbar").style.width=(lt?100*ld/lt:0)+"%";}
   const c=document.querySelector('#mobnav [aria-current="page"]'); if(c) c.scrollIntoView({block:"nearest",inline:"center"});
 }
 
@@ -590,21 +636,25 @@ const tbl=(head,rows,mono=[])=>`<table class="tbl"><thead><tr>${head.map(h=>`<th
 /* ---------- views ---------- */
 function vOverview(){
   const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
-  const chk=SEC.reduce((a,s)=>a+s.items.filter(x=>x[5]==="chk").length,0);
-  const rows=SEC.map(s=>`<tr><td><a href="#${s.id}"><span class="mono" style="color:var(--accent);margin-right:8px">${s.id}</span>${esc(s.title)}</a></td><td class="m">${esc(s.ic)}</td><td>${sectStatus(s).map(pill).join(" ")}</td><td class="m">${doneIn(s)} / ${s.items.length}</td></tr>`).join("");
-  const last=DEC.length?`<div class="panel stat"><span>Decisions recorded</span><b>${Object.keys(st.dec).length}<small> / ${DEC.length}</small></b></div>`:`<div class="panel stat"><span>Parts on the sheet</span><b>${esc(M.partCount||"—")}</b></div>`;
+  const sname=s=>`<a href="#${s.id}"><span class="mono" style="color:var(--accent);margin-right:8px">${s.id}</span>${esc(s.title)}</a>`;
+  const rows=GUIDE?SEC.map(s=>`<tr><td>${sname(s)}</td><td class="m">${esc(s.ic)}</td><td>${esc(s.lead)}</td></tr>`).join("")
+   :SEC.map(s=>`<tr><td>${sname(s)}</td><td class="m">${esc(s.ic)}</td><td>${sectStatus(s).map(pill).join(" ")}</td><td class="m">${doneIn(s)} / ${s.items.length}</td><td class="m">${LAY(s).length?`${layDone(s)} / ${LAY(s).length}`:"—"}</td><td>${secD(s)===secN(s)?'<span class="pill p-ok">DONE</span>':""}</td></tr>`).join("");
+  const nds=new Set();SEC.forEach(s=>s.ds.forEach(x=>nds.add(x[0])));
+  const stats=GUIDE?`<div class="panel stat"><span>Sections</span><b>${SEC.length}</b></div>
+   <div class="panel stat"><span>Parts on the sheet</span><b>${esc(M.partCount||"—")}</b></div>
+   <div class="panel stat"><span>Datasheets linked</span><b>${nds.size}</b></div>
+   <div class="panel stat"><span>Board</span><b style="font-size:17px">${esc(M.boardSize||M.kicker||"")}</b></div>`
+   :`<div class="panel stat"><span>Schematic checks</span><b>${d}<small> / ${t}</small></b></div>
+   <div class="panel stat"><span>Layout checks</span><b>${layAll()}<small> / ${layTotal()}</small></b></div>
+   <div class="panel stat"><span>Sections complete</span><b>${SEC.filter(s=>secD(s)===secN(s)).length}<small> / ${SEC.length}</small></b></div>
+   <div class="panel stat"><span>Open findings</span><b>${findings().length}</b></div>`;
   return `<div class="head"><div class="crumb">Overview</div><h1>${esc(M.overviewHeading||M.title)}</h1>
    <p class="lead">${esc(M.overviewLead||"")}</p>
    ${M.tags?`<div class="meta">${M.tags.map(([l,u])=>u?`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`:`<span class="tag">${esc(l)}</span>`).join("")}</div>`:""}</div>
-  <div class="stats">
-   <div class="panel stat"><span>Items verified</span><b>${d}<small> / ${t}</small></b></div>
-   <div class="panel stat"><span>Sections</span><b>${SEC.length}</b></div>
-   <div class="panel stat"><span>Open checks</span><b>${chk}</b></div>
-   ${last}
-  </div>
+  <div class="stats">${stats}</div>
   ${(DESIGN.diagrams||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2>${legend(g.legend||[])}</div><div class="pb tree-wrap">${g.svg()}</div></div>`).join("")}
   ${(DESIGN.tables||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2></div><div class="scroll">${tbl(g.head,g.rows,g.mono)}</div></div>`).join("")}
-  <div class="panel"><div class="ph"><h2>Sections</h2></div><div class="scroll"><table class="tbl"><thead><tr><th>Section</th><th>Parts</th><th>Status</th><th>Verified</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  <div class="panel"><div class="ph"><h2>Sections</h2></div><div class="scroll"><table class="tbl"><thead><tr>${(GUIDE?["Section","Parts","What it does"]:["Section","Parts","Status","Schematic","Layout",""]).map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 function vSection(s){
@@ -613,8 +663,12 @@ function vSection(s){
   const where=s.sheet?`${esc(s.sheet)} · ${esc(s.grid)}`:`${esc(M.sheet||"Sheet")} · grid ${esc(s.grid)}`;
   const viewer=s.img.length?`<div class="panel vpanel" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${where}</span><div class="sp">${imgTabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Expand to the full window (F)">Expand ⤢</button><a class="btn" id="full" href="${s.img[0][0]}" target="_blank" rel="noopener">Full size ↗</a></div></div>
     <div class="viewer" id="viewer"><img id="vimg" src="${s.img[0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F to expand</span></div></div>`:"";
-  const rh=s.ruleHead||"Datasheet asks for";
-  const rows=s.items.map((x,k)=>{const id=iid(s,k),on=!!st.ok[id],nt=st.note[id]||"";
+  const rh=s.ruleHead||(GUIDE?"Datasheet recommends":"Datasheet asks for"), oh=GUIDE?"On this board":"Ours";
+  const rows=GUIDE?s.items.map(x=>`<div class="row">
+    <div class="cell part txt"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>
+    <div class="cell c-job txt"><em>Job</em>${esc(x[2])}</div>
+    <div class="cell txt"><em>${esc(rh)}</em>${esc(x[3])}</div>
+    <div class="cell txt"><em>${oh}</em>${esc(x[4])}</div></div>`).join(""):s.items.map((x,k)=>{const id=iid(s,k),on=!!st.ok[id],nt=st.note[id]||"";
    return `<div class="row ${on?"done":""}" data-id="${id}">
     <input class="cb" type="checkbox" id="cb-${id}" ${on?"checked":""} aria-label="Verified: ${esc(x[0])}">
     <div class="cell part txt"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>
@@ -626,18 +680,30 @@ function vSection(s){
     ${nt?`<div class="noteedit"><textarea id="nt-${id}" data-nt="${id}" placeholder="Note">${esc(nt)}</textarea></div>`:""}
    </div>`;}).join("");
   const N=s.notes||{};const co=[];
-  if(N.dec) co.push(`<div class="panel callout dec"><h3>Decision</h3><p>${esc(N.dec)}${DEC.length?` <a href="#decisions">Record it →</a>`:""}</p></div>`);
-  if(N.chk) co.push(`<div class="panel callout chk"><h3>${esc(N.chkHead||"Tidy")}</h3><p>${esc(N.chk)}</p></div>`);
+  if(s.know&&s.know.length) co.push(`<div class="panel callout know"><h3>Good to know</h3>${s.know.map(k=>`<p>${esc(k)}</p>`).join("")}</div>`);
+  if(N.dec&&!GUIDE) co.push(`<div class="panel callout dec"><h3>Trade-off</h3><p>${esc(N.dec)}</p></div>`);
+  if(N.chk) co.push(`<div class="panel callout ${GUIDE?"know":"chk"}"><h3>${esc(N.chkHead||"Tidy")}</h3><p>${esc(N.chk)}</p></div>`);
   if(N.bench) co.push(`<div class="panel callout bench"><h3>Bench test</h3><p>${esc(N.bench)}</p></div>`);
   if(N.fw) co.push(`<div class="panel callout fw"><h3>Firmware</h3><p>${esc(N.fw)}</p></div>`);
-  const d=doneIn(s);
+  const d=doneIn(s),L=LAY(s);
+  const layRows=L.map((x,k)=>{const id=lid(s,k),on=!!st.lay[id],nt=st.note[id]||"";return `<div class="row lrow ${on?"done":""}" data-lid="${id}">
+    <input class="cb lcb" type="checkbox" ${on?"checked":""} aria-label="Layout checked: ${esc(x[0])}">
+    <div class="cell txt"><b>${esc(x[0])}</b></div><div class="cell txt"><em>Why / what to look for</em>${esc(x[1])}</div>
+    <button type="button" class="nbtn nb ${nt?"has":""}" data-note="${id}" aria-label="Note for ${esc(x[0])}" title="Add a note">✎</button>
+    ${nt?`<div class="noteedit"><textarea data-nt="${id}" placeholder="Note">${esc(nt)}</textarea></div>`:""}</div>`;}).join("");
+  const layPanel=L.length?`<div class="panel checks lay"><div class="ph"><h2>${esc(M.layoutHead||"Layout checklist")}</h2><span class="mono" style="font-size:12px;color:var(--mute)" id="lay-cnt">${layDone(s)} of ${L.length} checked</span><div class="sp"><span class="mono" style="font-size:11.5px;color:var(--mute)">${esc(M.layoutHint||"After routing, in the PCB editor")}</span></div></div>
+   <div class="row lrow hdr"><span></span><span>Check</span><span>Why / what to look for</span><span></span></div>${layRows}</div>`:"";
   const extra=s.extra?(s.extra==="PINS"?tbl(DESIGN.pins.head,DESIGN.pins.rows.map(r=>r.map(esc)),DESIGN.pins.mono):s.extra):"";
-  const after=DEC.length?["#decisions","Decisions"]:["#findings","Findings"];
+  const after=GUIDE?["#about","About"]:FAB.length?["#fab",M.fabNav||"Before fabrication"]:["#findings","Open findings"];
+  const head=GUIDE?`<div class="panel checks guide"><div class="ph"><h2>Parts in this section</h2><span class="mono" style="font-size:12px;color:var(--mute)">${s.items.length}</span></div>
+   <div class="row hdr"><span>Part</span><span class="c-job">Job</span><span>${esc(rh)}</span><span>${oh}</span></div>${rows}</div>`
+   :`<div class="panel checks"><div class="ph"><h2>Schematic checklist</h2><span class="mono" style="font-size:12px;color:var(--mute)" id="sec-cnt">${d} of ${s.items.length} verified</span><div class="sp"><button class="btn" type="button" id="all">Mark all OK items verified</button></div></div>
+   <div class="row hdr"><span></span><span>Part</span><span class="c-job">Job</span><span>${esc(rh)}</span><span>Ours</span><span>Status</span><span></span></div>${rows}</div>${layPanel}`;
+  const doneBanner=!GUIDE&&secD(s)===secN(s)?`<div class="panel callout done-banner"><h3>Section complete</h3><p>Every schematic${L.length?" and layout":""} check in section ${s.id} is ticked.</p></div>`:"";
   return `<div class="head"><div class="crumb">Section ${s.id} · ${esc(s.grp)}</div><h1>${esc(s.title)}</h1><p class="lead">${esc(s.lead)}</p>
    <div class="meta"><span class="tag"><span class="mono">${esc(s.ic)}</span></span>${s.ds.map(d=>`<a class="tag" href="${d[1]}" target="_blank" rel="noopener">${esc(d[0])}</a>`).join("")}</div></div>
-  ${viewer}
-  <div class="panel checks"><div class="ph"><h2>Component checklist</h2><span class="mono" style="font-size:12px;color:var(--mute)" id="sec-cnt">${d} of ${s.items.length} verified</span><div class="sp"><button class="btn" type="button" id="all">Mark all OK items verified</button></div></div>
-   <div class="row hdr"><span></span><span>Part</span><span class="c-job">Job</span><span>${esc(rh)}</span><span>Ours</span><span>Status</span><span></span></div>${rows}</div>
+  ${doneBanner}${viewer}
+  ${head}
   ${extra?`<div class="panel"><div class="ph"><h2>${esc(s.extraHead||"Table")}</h2></div><div class="scroll">${extra}</div></div>`:""}
   ${co.length?`<div class="callouts">${co.join("")}</div>`:""}
   <div class="pager">${prev?`<a href="#${prev.id}"><span>← Previous</span>${prev.id} · ${esc(prev.title)}</a>`:`<a href="#overview"><span>← Back</span>Overview</a>`}${next?`<a class="next" href="#${next.id}"><span>Next →</span>${next.id} · ${esc(next.title)}</a>`:`<a class="next" href="${after[0]}"><span>Next →</span>${after[1]}</a>`}</div>`;
@@ -649,18 +715,17 @@ function vFindings(){
   const block=(k,h,p)=>{const L=grpd(k);if(!L.length) return "";
     return `<div class="panel"><div class="ph"><h2>${h}</h2><span class="mono" style="font-size:12px;color:var(--mute)">${L.length}</span></div>
      <div class="scroll"><table class="tbl"><thead><tr><th>Sec.</th><th>Part</th><th>${esc("Datasheet asks for")}</th><th>Ours</th><th></th></tr></thead><tbody>
-     ${L.map(([s,x,i])=>`<tr><td class="m"><a href="#${s.id}">${s.id}</a></td><td><b class="mono" style="font-size:12.5px">${esc(x[0])}</b><div class="mono" style="font-size:11.5px;color:var(--mute)">${esc(x[1])}</div></td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${st.ok[iid(s,i)]?'<span class="pill p-ok">DONE</span>':pill(k)}</td></tr>`).join("")}
+     ${L.map(([s,x,i])=>`<tr><td class="m"><a href="#${s.id}">${s.id}</a></td><td><b class="mono" style="font-size:12.5px">${esc(x[0])}</b><div class="mono" style="font-size:11.5px;color:var(--mute)">${esc(x[1])}</div></td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${pill(k)}</td></tr>`).join("")}
      </tbody></table></div>${p?`<div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">${p}</div>`:""}</div>`;};
-  return `<div class="head"><div class="crumb">Review</div><h1>Findings</h1><p class="lead">${esc(M.findingsLead||"Every item that is not a plain match with its datasheet, gathered from all sections. CHECK means something to confirm or fix; DECIDE means a deliberate trade-off that needs agreeing.")}</p></div>
-   ${block("chk","To check or fix","")}${block("dec","Trade-offs to agree","")}${f.length?"":`<div class="panel pb">No open findings.</div>`}`;
+  const fixed=SEC.reduce((a,s)=>a+s.items.filter((x,k)=>x[5]!=="ok"&&st.ok[iid(s,k)]).length,0);
+  return `<div class="head"><div class="crumb">Review</div><h1>Open findings</h1><p class="lead">${esc(M.findingsLead||"Every item that is not a plain match with its datasheet and is not ticked yet. Tick it in its section once it is fixed or confirmed, and it drops off this list.")}</p>${fixed?`<div class="meta"><span class="tag">${fixed} already ticked off</span></div>`:""}</div>
+   ${block("chk","To check or fix","")}${block("dec","Trade-offs to confirm","")}${f.length?"":`<div class="panel pb">No open findings.</div>`}`;
 }
 
-function vDecisions(){
-  return `<div class="head"><div class="crumb">Meeting</div><h1>Design decisions</h1><p class="lead">${esc(M.decisionsLead||"Choices that are right on paper but are trade-offs. Record what is agreed; it is included in the copied summary.")}</p></div>
-  ${DEC.map((d,k)=>`<div class="panel dcard"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="pill p-dec">D${k+1}</span><span class="q">${esc(d.q)}</span><a class="tag" href="#${d.sec}" style="margin-left:auto">Section ${d.sec}</a></div>
-   <p class="why">${esc(d.why)}</p>
-   <div class="opts" role="radiogroup" aria-label="${esc(d.q)}">${d.opts.map((o,j)=>`<label class="opt"><input type="radio" name="${d.id}" value="${j}" ${String(st.dec[d.id])===String(j)?"checked":""}>${esc(o)}</label>`).join("")}</div>
-   <textarea id="dn-${d.id}" data-dn="${d.id}" placeholder="Agreed action or reasoning">${esc(st.decNote[d.id]||"")}</textarea></div>`).join("")}`;
+function vFab(){
+  return `<div class="head"><div class="crumb">Board-wide</div><h1>${esc(M.fabNav||"Before fabrication")}</h1><p class="lead">${esc(M.fabLead||"Checks that cover the whole board rather than one section. Work through them after routing, once every section is done.")}</p></div>
+  ${FAB.map((g,k)=>`<div class="panel checks lay"><div class="ph"><h2>${esc(g.grp)}</h2><span class="mono" style="font-size:12px;color:var(--mute)">${g.items.filter((_,i)=>st.lay[fid(k,i)]).length} of ${g.items.length} checked</span></div>
+   ${g.items.map((x,i)=>{const id=fid(k,i),on=!!st.lay[id],nt=st.note[id]||"";return `<div class="row lrow ${on?"done":""}" data-lid="${id}"><input class="cb lcb" type="checkbox" ${on?"checked":""} aria-label="Checked: ${esc(x[0])}"><div class="cell txt"><b>${esc(x[0])}</b></div><div class="cell txt"><em>Why / what to look for</em>${esc(x[1])}</div><button type="button" class="nbtn nb ${nt?"has":""}" data-note="${id}" aria-label="Note for ${esc(x[0])}" title="Add a note">✎</button>${nt?`<div class="noteedit"><textarea data-nt="${id}" placeholder="Note">${esc(nt)}</textarea></div>`:""}</div>`;}).join("")}</div>`).join("")}`;
 }
 
 function vBringup(){
@@ -672,22 +737,24 @@ function vAbout(){
   const a=M.author||{},L=M.licence||{};
   const ds={};SEC.forEach(s=>s.ds.forEach(([n,u])=>{(ds[n]=ds[n]||{u,secs:[]}).secs.push(s.id);}));
   const dsRows=Object.keys(ds).sort((x,y)=>x.localeCompare(y)).map(n=>[`<a href="${ds[n].u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`,esc(new URL(ds[n].u).hostname.replace(/^www\./,"")),ds[n].secs.map(id=>`<a href="#${id}">${id}</a>`).join(" · ")]);
-  return `<div class="head"><div class="crumb">Reference</div><h1>About this review</h1><p class="lead">${esc(M.aboutLead||"")}</p></div>
+  return `<div class="head"><div class="crumb">Reference</div><h1>About this ${GUIDE?"guide":"review"}</h1><p class="lead">${esc(M.aboutLead||"")}</p></div>
   <div class="callouts">
    <div class="panel callout"><h3>Author</h3><p><b>${esc(a.name||"")}</b>${a.role?`<br>${esc(a.role)}`:""}${a.org?`<br>${a.url?`<a href="${a.url}" target="_blank" rel="noopener">${esc(a.org)}</a>`:esc(a.org)}`:""}</p></div>
    <div class="panel callout"><h3>Design</h3><p>${esc(M.designLine||"")}${M.repo?`<br><a href="${M.repo[1]}" target="_blank" rel="noopener">${esc(M.repo[0])} ↗</a>`:""}</p></div>
    <div class="panel callout"><h3>Licence</h3><p>${esc(L.text||"")}${L.url?` <a href="${L.url}" target="_blank" rel="noopener">${esc(L.name)} licence ↗</a>`:""}</p></div>
   </div>
   <div class="panel"><div class="ph"><h2>How to read a section</h2></div><div class="pb" style="display:grid;gap:8px;font-size:13.5px;color:var(--ink2)">
-   <div>Each section shows the schematic crop, then one row per part or pin: what the part does, what its datasheet asks for, and what this design has.</div>
-   <div>${pill("ok")} matches the datasheet · ${pill("chk")} something to confirm or fix · ${pill("dec")} a deliberate trade-off to agree.</div>
-   <div>Tick an item once you have checked it yourself. Ticks and notes stay in this browser only; <b>Copy review summary</b> exports them as Markdown.</div></div></div>
+   <div>Each section shows the schematic crop, then one row per part or pin: what the part does, what its datasheet recommends, and what this board has.</div>
+   ${GUIDE?`<div>“Good to know” boxes point out where the board differs from a datasheet's suggestion or needs care when you build or modify one.</div>`
+   :`<div>${pill("ok")} matches the datasheet · ${pill("chk")} something to confirm or fix · ${pill("dec")} a deliberate trade-off to confirm.</div>
+   <div>Tick each part once you have checked the schematic, then each layout check once the board is routed. A section turns green when both lists are done.</div>
+   <div>Ticks and notes stay in this browser. Use <b>Export progress</b> to save them as a file (for example in the project repo) and <b>Import</b> to load them on another computer.</div>`}</div></div>
   <div class="panel"><div class="ph"><h2>Datasheets</h2><span class="mono" style="font-size:12px;color:var(--mute)">${dsRows.length} linked</span></div><div class="scroll">${tbl(["Document","Publisher site","Sections"],dsRows,[2])}</div>
-   <div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">Datasheets and application notes are linked at their publishers' sites and are not redistributed here. They remain © their manufacturers and are subject to their terms. Values quoted in the checklists are short extracts for review.</div></div>
+   <div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">Datasheets and application notes are linked at their publishers' sites and are not redistributed here. They remain © their manufacturers and are subject to their terms. Values quoted on these pages are short extracts.</div></div>
   ${M.sources?`<div class="panel"><div class="ph"><h2>Source files</h2></div><div class="scroll">${tbl(["File","What it is"],M.sources.map(([f,w])=>[`<span class="mono">${esc(f)}</span>`,esc(w)]))}</div></div>`:""}
   ${M.disclaimer?`<div class="panel callout chk"><h3>Disclaimer</h3><p>${esc(M.disclaimer)}</p></div>`:""}
   ${FAM.length>1?`<div class="panel"><div class="ph"><h2>Board family</h2></div><div class="scroll">${tbl(["Board","What it is",""],FAM.map(f=>[`<b>${esc(f.name)}</b>`,esc(f.what),f.key===FSELF?'<span class="pill p-ok">THIS PAGE</span>':`<a href="${f.url}" target="_blank" rel="noopener">Open ↗</a>`]))}</div></div>`:""}
-  <div class="panel"><div class="ph"><h2>Built with</h2></div><div class="pb" style="font-size:13px;color:var(--ink2)">Schematic Review Kit ${esc(DESIGN.kitVersion||"")} by ${esc(a.name||"")}. One <span class="mono">design.js</span> file per board; the page, styles and engine are shared, so every review has the same layout.</div></div>`;
+  <div class="panel"><div class="ph"><h2>Built with</h2></div><div class="pb" style="font-size:13px;color:var(--ink2)">Schematic Review Kit ${esc(DESIGN.kitVersion||"")} by ${esc(a.name||"")}. One <span class="mono">design.js</span> file per board; the page, styles and engine are shared, so every board has the same layout.</div></div>`;
 }
 
 /* ---------- viewer ---------- */
@@ -729,13 +796,12 @@ function peek(id,g){
   const p=document.getElementById("peek");
   document.querySelectorAll("svg.tree .node.sel").forEach(n=>n.classList.remove("sel"));
   document.querySelectorAll(`svg.tree .node[data-go="${id}"]`).forEach(n=>n.classList.add("sel"));
-  const d=doneIn(s);
   p.innerHTML=`<div class="pk-head"><span class="k">${s.id}</span><div><div class="crumb">${esc(s.grp)}</div><h2>${esc(s.title)}</h2></div><button class="btn icon" type="button" id="pk-x" aria-label="Close panel">✕</button></div>
    <div class="pk-body"><p class="lead" style="font-size:13.5px">${esc(s.lead)}</p>
    <div class="meta"><span class="tag"><span class="mono">${esc(s.ic)}</span></span>${s.ds.map(x=>`<a class="tag" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>
    ${s.img.length?`<a class="pk-img" href="#${s.id}" title="Open the full section"><img src="${s.img[0][0]}" alt="${esc(s.title)} schematic"></a>`:""}
-   <div class="pk-list">${s.items.map(x=>`<div class="pk-row"><div><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span><div class="pk-ours">${esc(x[4])}</div></div>${pill(x[5])}</div>`).join("")}</div></div>
-   <div class="pk-foot"><span class="mono">${d} / ${s.items.length} verified</span><a class="btn primary" href="#${s.id}">Open section ${s.id} →</a></div>`;
+   <div class="pk-list">${s.items.map((x,k)=>`<div class="pk-row"><div><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span><div class="pk-ours">${esc(x[GUIDE?2:4])}</div></div>${GUIDE?"":st.ok[iid(s,k)]?'<span class="pill p-ok">✓</span>':pill(x[5])}</div>`).join("")}</div></div>
+   <div class="pk-foot"><span class="mono">${GUIDE?`${s.items.length} parts`:`${secD(s)} / ${secN(s)} checked`}</span><a class="btn primary" href="#${s.id}">Open section ${s.id} →</a></div>`;
   p.hidden=false; document.body.classList.add("peeking");
   document.getElementById("pk-x").onclick=closePeek;
   if(g&&g.focus) g.focus({preventScroll:true});
@@ -744,8 +810,9 @@ function closePeek(){const p=document.getElementById("peek");if(p.hidden) return
 document.addEventListener("keydown",e=>{if(e.key==="Escape") closePeek(); if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
 
 let cur="overview";
-const VIEWS={overview:vOverview,findings:vFindings,about:vAbout};
-if(DEC.length) VIEWS.decisions=vDecisions;
+const VIEWS={overview:vOverview,about:vAbout};
+if(!GUIDE) VIEWS.findings=vFindings;
+if(!GUIDE&&FAB.length) VIEWS.fab=vFab;
 if(STG.length) VIEWS.bringup=vBringup;
 function route(){
   const h=(location.hash||"#overview").slice(1);
@@ -762,32 +829,47 @@ function route(){
 const VIEW=document.getElementById("view");
 VIEW.addEventListener("change",e=>{
   const t=e.target;
-  if(t.classList.contains("cb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked) st.ok[id]=1; else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
-    const sec=SEC.find(s=>s.id===cur);const c=document.getElementById("sec-cnt");if(c&&sec)c.textContent=`${doneIn(sec)} of ${sec.items.length} verified`;}
-  if(t.type==="radio"){st.dec[t.name]=t.value;save();renderNav(cur);}
+  if(t.classList.contains("cb")&&!t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked) st.ok[id]=1; else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
+    const sec=SEC.find(s=>s.id===cur);const c=document.getElementById("sec-cnt");if(c&&sec)c.textContent=`${doneIn(sec)} of ${sec.items.length} verified`;
+    if(sec&&t.checked&&secD(sec)===secN(sec)){route();toast(`Section ${sec.id} complete`);}}
+  if(t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.lid;if(t.checked) st.lay[id]=1; else delete st.lay[id];row.classList.toggle("done",t.checked);save();
+    const sec=SEC.find(s=>s.id===cur);if(sec&&secD(sec)===secN(sec)&&t.checked){route();toast(`Section ${sec.id} complete`);return;}
+    if(cur==="fab"){route();return;} renderNav(cur);const c=document.getElementById("lay-cnt");if(c&&sec)c.textContent=`${layDone(sec)} of ${LAY(sec).length} checked`;}
 });
 VIEW.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.nt){const v=t.value.trim();if(v) st.note[t.dataset.nt]=t.value; else delete st.note[t.dataset.nt];save();}
-  if(t.dataset.dn){st.decNote[t.dataset.dn]=t.value;save();}
 });
 VIEW.addEventListener("click",e=>{
   const b=e.target.closest("[data-note]");
-  if(b){const row=b.closest(".row");let ed=row.querySelector(".noteedit");if(!ed){ed=document.createElement("div");ed.className="noteedit";ed.innerHTML=`<textarea id="nt-${b.dataset.note}" data-nt="${b.dataset.note}" placeholder="Note"></textarea>`;row.appendChild(ed);}ed.querySelector("textarea").focus();return;}
+  if(b){const row=b.closest(".row");let ed=row.querySelector(".noteedit");if(!ed){ed=document.createElement("div");ed.className="noteedit";ed.innerHTML=`<textarea data-nt="${b.dataset.note}" placeholder="Note"></textarea>`;row.appendChild(ed);}ed.querySelector("textarea").focus();return;}
   if(e.target.id==="all"){const sec=SEC.find(s=>s.id===cur);sec.items.forEach((x,k)=>{if(x[5]==="ok") st.ok[iid(sec,k)]=1;});save();route();toast("OK items marked verified");}
 });
 function summary(){
   let o=`# ${M.summaryTitle||M.docTitle} — summary\n\n`;
-  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=`Verified ${d} of ${t} items.\n`;
-  if(DEC.length){o+=`\n## Decisions\n`;DEC.forEach((x,k)=>{const v=st.dec[x.id];o+=`- D${k+1} ${x.q}: ${v!==undefined?x.opts[+v]:"not recorded"}${st.decNote[x.id]?` — ${st.decNote[x.id]}`:""}\n`;});}
-  o+=`\n## Open checks\n`;SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]==="chk"&&!st.ok[iid(s,k)]) o+=`- ${s.id} ${x[0]}: ${x[4]}\n`;}));
-  const notes=[];SEC.forEach(s=>s.items.forEach((x,k)=>{const n=st.note[iid(s,k)];if(n) notes.push(`- ${s.id} ${x[0]}: ${n}`);}));
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=`Schematic: ${d} of ${t} items verified.\nLayout: ${layAll()} of ${layTotal()} checks ticked.\nSections complete: ${SEC.filter(s=>secD(s)===secN(s)).map(s=>s.id).join(" ")||"none"}\n`;
+  o+=`\n## Open findings\n`;findings().forEach(([s,x])=>o+=`- ${s.id} ${x[0]} (${pillTxt[x[5]]}): ${x[4]}\n`);
+  const lo=[];SEC.forEach(s=>LAY(s).forEach((x,k)=>{if(!st.lay[lid(s,k)]) lo.push(`- ${s.id} ${x[0]}`);}));FAB.forEach((g,k)=>g.items.forEach((x,i)=>{if(!st.lay[fid(k,i)]) lo.push(`- ${g.grp}: ${x[0]}`);}));
+  if(lo.length) o+=`\n## Layout checks still open\n${lo.join("\n")}\n`;
+  const nm={};SEC.forEach(s=>{s.items.forEach((x,k)=>nm[iid(s,k)]=`${s.id} ${x[0]}`);LAY(s).forEach((x,k)=>nm[lid(s,k)]=`${s.id} layout: ${x[0]}`);});FAB.forEach((g,k)=>g.items.forEach((x,i)=>nm[fid(k,i)]=`${g.grp}: ${x[0]}`));
+  const notes=Object.keys(st.note).filter(k=>st.note[k]&&nm[k]).map(k=>`- ${nm[k]}: ${st.note[k]}`);
   if(notes.length) o+=`\n## Notes\n${notes.join("\n")}\n`;
   return o;
 }
-document.getElementById("copy").addEventListener("click",()=>{const txt=summary();
+if(!GUIDE) document.getElementById("copy").addEventListener("click",()=>{const txt=summary();
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("Summary copied"),()=>fallback(txt));}else fallback(txt);});
 function fallback(txt){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Summary copied");}catch(e){toast("Copy blocked — select the text manually");}ta.remove();}
+if(!GUIDE){
+  /* Inside a Claude artifact the viewer's downloads capability saves the file; elsewhere (GitHub Pages, a local file) a plain download link does. */
+  let DL=null; if(window.claude&&window.claude.use) window.claude.use("downloads").then(d=>{DL=d;}).catch(()=>{});
+  document.getElementById("export").addEventListener("click",()=>{const txt=JSON.stringify(Object.assign({board:M.docTitle,key:KEY},st),null,1),name=`${KEY}-progress-${new Date().toISOString().slice(0,10)}.json`;
+    if(DL){DL.save({filename:name,data:new Blob([txt],{type:"application/json"})}).then(()=>toast("Progress file saved"),e=>toast(e&&e.code==="declined"?"Save cancelled":"Could not save the file here"));return;}
+    const blob=new Blob([txt],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Progress file saved");});
+  const fi=document.getElementById("importf");
+  document.getElementById("import").addEventListener("click",()=>fi.click());
+  fi.addEventListener("change",()=>{const f=fi.files[0];if(!f) return;f.text().then(txt=>{const o=JSON.parse(txt);if(o.key&&o.key!==KEY&&!confirm(`This file is for a different board (${o.board||o.key}). Load it anyway?`)) return;
+    if(!confirm("Replace the ticks and notes in this browser with the ones in the file?")) return;delete o.board;delete o.key;load(o);save();route();toast("Progress loaded");}).catch(()=>toast("Could not read that file"));fi.value="";});
+}
 window.addEventListener("hashchange",route);
 shell();
 route();
