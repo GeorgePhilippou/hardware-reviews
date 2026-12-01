@@ -282,7 +282,7 @@ const HO="https://github.com/GeorgePhilippou/portable-potentiostat-handover-pers
 const S=[
 {id:"A",grp:"Power",nav:"Battery and digital 3.3 V",title:"Battery input and digital 3.3 V",ic:"J2 · J5 · U5 TLV70033 · J6",sheet:"Power Electronics block",grid:"bottom right",
  lead:"A LiPo cell on J2 feeds both regulators through link J5. U5 makes D3V3, which reaches the rest of the board through link J6. On the handover board U5 is not fitted, and the rails are fed from the MSP-FET instead (section C).",
- know:["The board has no fuse, charger or reverse-polarity protection, so use a pack with its own protection circuit. JST PH battery leads are not wired the same way by every vendor: check that the red lead lands on J2 pin 1 before plugging in.","On the handover board U5 is not fitted. D3V3 comes from the MSP-FET (section C). If you fit U5, use 1 µF for C28 rather than 100 nF."],
+ know:["The board has no fuse, charger or reverse-polarity protection, so use a pack with its own protection circuit. JST PH battery leads are not wired the same way by every vendor: check that the pack's positive lead lands on J2 pin 2 (+) before plugging in.","On the handover board U5 is not fitted. D3V3 comes from the MSP-FET (section C). If you fit U5, use 1 µF for C28 rather than 100 nF."],
  ds:[["TI TLV700",TI("tlv700")],["JST PH series",OP("B2B-PH-K-S")]],
  img:[["img/v2_power.webp","Power electronics"]],
  items:[
