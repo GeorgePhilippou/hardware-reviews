@@ -2,8 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Version 2 Portable Potentiostat · Hardware Guide</title>
-<meta name="description" content="A hardware breakdown of the board in the portable-potentiostat repository: what each part does, what its datasheet asks for and what the board has, so others can understand, reproduce and debug it.">
+<title>Portable Potentiostat V1 · AD5941 Development Board · Hardware Guide</title>
+<meta name="description" content="A hardware guide to Portable Potentiostat V1, the AD5941 development board in the portable-potentiostat repository: what each part does, what its datasheet recommends and what the board uses, so others can understand, build on and debug it.">
 <meta name="author" content="George Philippou">
 <meta name="generator" content="Schematic Review Kit 1.0">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -271,9 +271,9 @@ body.vmax{overflow:hidden}
 
 <script>
 /* ===== Design data (from the design's design.js) ===== */
-const FAMILY=[{"key": "version2", "name": "Version 2", "what": "Portable potentiostat development board", "url": "https://georgephilippou.github.io/hardware-reviews/version2/"}, {"key": "version5", "name": "Version 5", "what": "Motion artefact board (published study)", "url": "https://georgephilippou.github.io/hardware-reviews/version5/"}];
+const FAMILY=[{"key": "version2", "name": "Portable Potentiostat V1", "what": "AD5941 development board (PCB Version 2), used as an open-source portable potentiostat", "url": "https://georgephilippou.github.io/hardware-reviews/version2/"}, {"key": "version5", "name": "Version 5", "what": "Motion artefact board (published study)", "url": "https://georgephilippou.github.io/hardware-reviews/version5/"}];
 const FAMILY_SELF="version2";
-/* Version 2 portable potentiostat development board (MSP430FR5994 + AD5941): design data for the schematic review kit.
+/* Portable Potentiostat V1 (PCB design Version 2): AD5941 development board run by an MSP430FR5994. Design data for the schematic review kit.
    Source: ~/Documents/KiCad/8.0/projects/Version_2/Version_2.kicad_sch (one A2 sheet, 74 symbols). This is the board used by the
    portable-potentiostat-handover repository (firmware, Python dashboard and setup guides). */
 
@@ -301,7 +301,7 @@ const S=[
  img:[["img/v2_power.webp","Power electronics"]],
  ruleHead:"ADI -04 reference",
  items:[
-  ["R3 / R4","17.4k / 10k","Vout set: REF → REF_SENSE → GND","Same ratio as the ADI example","≈ 3.29 V. The BOM file still lists 175k / 100k (same ratio)","ok"],
+  ["R3 / R4","17.4k / 10k","Vout set: REF → REF_SENSE → GND","Same ratio as the ADI example","≈ 3.29 V","ok"],
   ["C26","1 µF","REF","1 µF","1 µF","ok"],
   ["C3","1 µF","BYP","1 µF","1 µF","ok"],
   ["C4","10 µF","VREG","1 µF","10 µF (larger is fine)","ok"],
@@ -332,7 +332,7 @@ const S=[
   ["DVCC1–3","pins 61 · 20 · 40","Digital supply","1.8–3.6 V; ≥ 100 nF low-ESR per pair","C10–C12 100 nF","ok"],
   ["C20","10 µF","Bulk","TI suggests 1 µF + 100 nF per supply","10 µF shared","ok"],
   ["AVCC1","pin 80","Analogue supply","≥ 100 nF; 1 µF + 100 nF suggested","FB1 + C9 100 nF only. ADC12 is unused, so low risk","chk"],
-  ["FB1","ferrite bead","AVCC filter","Optional","Part number not on the BOM","chk"],
+  ["FB1","ferrite bead","AVCC filter","Optional","Fitted between DVCC and AVCC","ok"],
   ["Grounds","DVSS1–3 · AVSS1–3","Ground","All to one ground","All on GND","ok"],
   ["LFXT / HFXT","PJ.4–PJ.7","Crystals","Optional","Not fitted: internal clocks only","ok"]]},
 {id:"E",grp:"MCU",nav:"Programming and reset",title:"Programming, UART and reset",ic:"J11 · SW2 · R8 · C25",sheet:"MSP-FET Debugger and MCU Reset blocks",grid:"right",
@@ -348,7 +348,6 @@ const S=[
   ["UART","P2.0 TXD · P2.1 RXD","Back-channel","eUSCI_A0","To the dashboard","ok"]]},
 {id:"F",grp:"MCU",nav:"Pins, LEDs and test points",title:"Pin allocation, LEDs and test points",ic:"U1 · D1 · D2 · TP1–TP10",sheet:"MSP430FR5994 block",grid:"top right",
  lead:"21 of the 80 pins are used. Test points on the shared SPI bus and both interrupts make the board easy to probe with a logic analyser.",
- know:["The older BOM file lists 100 Ω for R1 and R2. Check what is fitted: with 100 Ω each LED draws about 13 mA instead of 3–4 mA."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
  img:[["img/v2_mcu.webp","MCU block"],["img/v2_leds.webp","Debug LEDs"]],
  extra:"PINS",extraHead:"Pins in use",
@@ -356,8 +355,8 @@ const S=[
   ["eUSCI_B1","P5.0 · P5.1 · P5.2","AD5941 SPI","SIMO / SOMI / CLK","CS on P8.3","ok"],
   ["eUSCI_A3","P6.0 · P6.1 · P6.2","Shared SPI","SIMO / SOMI / CLK","BMI270 (CS P6.3) and microSD (CS P1.3)","ok"],
   ["eUSCI_B2","P7.0 · P7.1","OLED I²C","SDA / SCL","Reset on P3.7","ok"],
-  ["D1 + R1","330 Ω on P1.0","Debug LED","GPIO high = on","≈ 4 mA. The BOM file lists 100 Ω (≈ 13 mA); check what is fitted","chk"],
-  ["D2 + R2","470 Ω on P1.1","Debug LED","as above","≈ 2.8 mA (BOM lists 100 Ω)","chk"],
+  ["D1 + R1","330 Ω on P1.0","Debug LED","GPIO high = on","≈ 4 mA","ok"],
+  ["D2 + R2","470 Ω on P1.1","Debug LED","as above","≈ 2.8 mA","ok"],
   ["TP1–TP10","GND, both INTs, SPI lines, both CS","Probe points","—","TP6 and TP8 are not on the sheet (numbering gaps only)","ok"],
   ["P2.3","—","Electrode switch","—","Not connected on this board: firmware writes to P2.3 do nothing (Version 5 adds the switch)","ok"]]},
 {id:"G",grp:"Electrochemistry",nav:"AD5941 supply and references",title:"AD5941 supplies and reference capacitors",ic:"U2 AD5941",sheet:"Analogue Front End block",grid:"bottom left",
@@ -378,14 +377,14 @@ const S=[
   ["Grounds","EXP and all GND pins","Ground","All to ground","All on GND","ok"]]},
 {id:"H",grp:"Electrochemistry",nav:"AD5941 loop and clock",title:"AD5941 TIA, filter, calibration and clock",ic:"U2 AD5941 · R5 · C5 · C7",sheet:"Analogue Front End block",grid:"bottom left",
  lead:"The low-power potentiostat loop used by every technique in the handover firmware. The high-speed TIA pin DE0 is not routed, which limits impedance (EIS) work.",
- know:["C5 is 220 pF in the schematic but 200 nF in the older BOM file. The two behave very differently, so check which one is fitted on your board.","DE0 is not routed, so impedance measurements (EIS) can only use the low-power TIA. See the EIS notes in the handover repo.","C7 is 220 nF rather than 1 µF, so the low-pass filter is faster and filters less. Check the RFILTER setting in firmware."],
+ know:["C5 (220 pF) is much smaller than the 100 nF ADI suggests for the low-power TIA. It is stable on the bench and is the value the handover was tested with.","DE0 is not routed, so impedance measurements (EIS) can only use the low-power TIA. See the EIS notes in the handover repo.","C7 is 220 nF rather than 1 µF, so the low-pass filter is faster and filters less. Check the RFILTER setting in firmware."],
  ds:[["ADI AD5940/AD5941",ADI("ad5940-5941")]],
  img:[["img/v2_afe.webp","AD5941"]],
  items:[
   ["R5","200 Ω","RCAL","Precision resistor across RCAL0 / RCAL1","200 Ω","ok"],
-  ["C5","220 pF","RC0_0 – RC0_1","100 nF to stabilise the low-power TIA","220 pF in the schematic, but the BOM file lists 200 nF. Confirm which is fitted: they behave very differently","chk"],
+  ["C5","220 pF","RC0_0 – RC0_1","100 nF to stabilise the low-power TIA","220 pF: much smaller than suggested; stable on the bench","chk"],
   ["C7","220 nF","AIN4/LPF0","1 µF with RFILTER ≈ 1 MΩ","220 nF: faster, less filtering; check the RFILTER setting in firmware","chk"],
-  ["C19","220 pF","AIN3 to GND","Uncommitted input","Also on J3 pin 7. BOM lists 200 pF","chk"],
+  ["C19","220 pF","AIN3 to GND","Uncommitted input","Also on J3 pin 7","ok"],
   ["XTALI / XTALO","open","16 MHz crystal","Optional","Internal oscillator","ok"],
   ["RESET · INT","P3.0 · P4.1","Control","—","Both to the MCU; INT also on TP2","ok"],
   ["DE0","open","High-speed TIA","Needed for EIS","Not routed. See the handover EIS notes","chk"],
@@ -404,8 +403,8 @@ const S=[
   ["Pins 5–7","AIN1–AIN3","Spare inputs","—","AIN3 also has C19 to GND","ok"],
   ["Isolation","—","Idle state","—","No switch: the electrodes stay connected to the AD5941 when idle or stopped","ok"]],
  notes:{bench:"Resistor test: join pins 1 and 2, put 6.8 kΩ from that node to pin 3. RC test: 6.8 kΩ and 10 µF in series between the same nodes."}},
-{id:"J",grp:"Motion and storage",nav:"BMI270 IMU",title:"BMI270 IMU",ic:"U3 BMI270 · J8",sheet:"BMI270 IMU block",grid:"top left",
- lead:"Six-axis IMU on the shared SPI bus, powered through link J8.",
+{id:"J",grp:"Optional extras",nav:"BMI270 IMU",title:"BMI270 IMU",ic:"U3 BMI270 · J8",sheet:"BMI270 IMU block",grid:"top left",
+ lead:"Optional extra, not used by the potentiostat. A six-axis IMU on the shared SPI bus, added for testing and powered through link J8, so it stays unpowered unless you close the link. It is there for anyone who wants to add motion sensing.",
  ds:[["Bosch BMI270","https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi270/"]],
  img:[["img/v2_imu.webp","BMI270"]],
  items:[
@@ -415,10 +414,10 @@ const S=[
   ["SDO · SDx · SCx","MISO · MOSI · CLK","SPI 4-wire","As named","eUSCI_A3, shared with microSD","ok"],
   ["INT1","P1.5 · TP10","FIFO interrupt","—","Connected","ok"],
   ["INT2 · ASDx · ASCx · OCSB · OSDO","open","Unused","Do not connect","All open","ok"]]},
-{id:"K",grp:"Motion and storage",nav:"microSD",title:"microSD card",ic:"J1 · J9",sheet:"MicroSD block",grid:"middle left",
- lead:"Card in SPI mode on the shared bus, powered through link J9.",
- know:["The card has no pull-ups on CMD, DAT0, DAT1 or DAT2. Most cards work, but MISO floats when nothing drives it.","The BOM links the XKB XKTF-015-N datasheet but the footprint is a Hirose DM3AT. Check that the part you order matches the footprint."],
- ds:[["XKB XKTF-015-N","https://www.lcsc.com/datasheet/lcsc_datasheet_2110151630_XKB-Connectivity-XKTF-015-N_C381082.pdf"],["Hirose DM3AT",OP("DM3AT-SF-PEJM5")]],
+{id:"K",grp:"Optional extras",nav:"microSD",title:"microSD card",ic:"J1 · J9",sheet:"MicroSD block",grid:"middle left",
+ lead:"Optional extra, not used by the potentiostat. A microSD socket in SPI mode on the shared bus, added for testing and powered through link J9. Close the link to add on-board logging.",
+ know:["The card has no pull-ups on CMD, DAT0, DAT1 or DAT2. Most cards work, but MISO floats when nothing drives it.","The footprint is a Hirose DM3AT microSD socket. Order that part, or one with the same land pattern."],
+ ds:[["Hirose DM3AT",OP("DM3AT-SF-PEJM5")]],
  img:[["img/v2_sd.webp","microSD"]],
  ruleHead:"Datasheet / SD spec asks for",
  items:[
@@ -426,9 +425,9 @@ const S=[
   ["R7","47k","CS / DAT3 pull-up","10–100 kΩ","47k","ok"],
   ["CMD / DAT0","MOSI / MISO","SPI data","10–100 kΩ pull-ups","None","chk"],
   ["DAT1 / DAT2","open","Unused","Pull up so they do not float","Unconnected","chk"],
-  ["Footprint","Hirose DM3AT","Part","Datasheet and footprint should match","BOM datasheet is the XKB XKTF-015-N, footprint is the Hirose DM3AT. Check before ordering","chk"]]},
-{id:"L",grp:"Motion and storage",nav:"OLED header",title:"OLED breakout header",ic:"J4",sheet:"To OLED Break out Board block",grid:"middle",
- lead:"An 8-pin socket for a small I²C OLED module, used for on-board status. The handover setup leaves it unplugged.",
+  ["Footprint","Hirose DM3AT","Part","Datasheet and footprint should match","Hirose DM3AT footprint: order a matching socket","ok"]]},
+{id:"L",grp:"Optional extras",nav:"OLED header",title:"OLED breakout header",ic:"J4",sheet:"To OLED Break out Board block",grid:"middle",
+ lead:"Optional extra, not used by the potentiostat. An 8-pin socket for a small I²C OLED module, added for testing; the handover setup leaves it empty. Plug in a module to add an on-board display.",
  know:["There are no I²C pull-ups on the board; it relies on the OLED module's own."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")]],
  img:[["img/v2_oled.webp","J4"]],
@@ -436,20 +435,7 @@ const S=[
   ["Pins 1 · 2","GND · D3V3","Module power","—","3.3 V from the digital rail (no link)","ok"],
   ["Pins 7 · 8","SCL · SDA","I²C","Pull-ups required on SCL and SDA","None on the board: relies on the module's own pull-ups","chk"],
   ["Pin 5","RESET","Module reset","—","P3.7","ok"],
-  ["Pins 3 · 4 · 6","open","Unused","—","Not connected","ok"]]},
-{id:"M",grp:"Build files",nav:"BOM and files",title:"BOM and fabrication files",ic:"BOM · Gerbers · ERC",sheet:"project files",grid:"—",
- lead:"The files you need to order a copy of this board, and what to know about them.",
- know:["The BOM file is older than the schematic. Re-export it from KiCad before ordering: R3/R4, C5, C19, R1/R2 and J11 all differ.","Some symbol and footprint libraries point outside the project folder, so KiCad will warn about them on another computer. The board itself is unaffected."],
- ds:[["Handover board drawings",HO+"/tree/main/docs/hardware"]],
- img:[],
- ruleHead:"Should be",
- items:[
-  ["Verison_2_BOM.csv","exported earlier","Bill of materials","Same values as the schematic","Out of date: R3/R4 175k/100k (sheet 17.4k/10k), C5 200n (220p), C19 200p (220p), R1/R2 100 Ω (330/470), J11 4-pin (5-pin). Re-export before ordering","chk"],
-  ["File name","Verison_2_BOM.csv","—","—","Spelt \"Verison\" in the repo, so search for that spelling","chk"],
-  ["Title block","'Georges Multisense Version 1'","Sheet title","Matches the board name","The file is Version_2 and the silkscreen reads Board V1.0 (as noted in the handover)","chk"],
-  ["Libraries","symbols in ~/Downloads","Portability","Project-local libraries","Five symbols and five footprint libraries point outside the project; another user will see warnings","chk"],
-  ["ERC","14 warnings","Electrical check","No errors","Library paths, two symbol mismatches, SW2 unit B. No wiring errors","ok"],
-  ["Gerbers","Version_2_GerberFiles.zip","Fabrication","—","Present alongside placement files","ok"]]}
+  ["Pins 3 · 4 · 6","open","Unused","—","Not connected","ok"]]}
 ];
 
 const PINS=[["1","P1.0","LED D1","Debug LED"],["2","P1.1","LED D2","Debug LED"],["4","P3.0","AD5941_RESET","AD5941"],["8","P6.0","Shared_MOSI","UCA3 SPI · TP3"],["9","P6.1","Shared_MISO","UCA3 SPI · TP4"],["10","P6.2","Shared_CLK","UCA3 SPI · TP7"],["11","P6.3","BMI270_CS","BMI270 · TP5"],["13","P7.0","OLED_SDA","UCB2 I²C"],["14","P7.1","OLED_SCL","UCB2 I²C"],["16","P1.3","MicroSD_CS","microSD · TP9"],["18","P1.5","BMI270_INT","BMI270 · TP10"],["32","P4.1","AD5941_INT","AD5941 · TP2"],["37","TEST","TEST_SBWTCK","Programming"],["38","RST","RST_SBWTDIO","Programming"],["41","P2.0","BCL_UART_TXD","UART to MSP-FET"],["42","P2.1","BCL_UART_RXD","UART to MSP-FET"],["46","P8.3","AD5941_CS","AD5941"],["50","P3.7","OLED_RESET","OLED"],["53","P5.0","AD5941_MOSI","UCB1 SPI"],["54","P5.1","AD5941_MISO","UCB1 SPI"],["55","P5.2","AD5941_SCLK","UCB1 SPI"]];
@@ -459,7 +445,7 @@ const STAGES=[
  ["Bench power from the MSP-FET","Set VCC_TOOL to 3.3 V; split lead to J6 pin 2 (D3V3) and J7 pin 1 (A3V3), with J6 and J7 open (C).","Connect J11 by signal name (E)."],
  ["Program","Flash the OCP firmware from the handover repo and open the dashboard.","D1 / D2 show the MCU is running (F)."],
  ["Dummy loads on J3","Resistor test, then the RC test (I).","Compare with the validation page in the handover repo."],
- ["Optional loads","Close J8 for the IMU and J9 for the card one at a time (J, K).","Watch the FET's target-power limit."]
+ ["Optional extras","Not needed for the potentiostat. To try them, close J8 for the IMU and J9 for the card, one at a time (J, K).","Watch the FET's target-power limit."]
 ];
 
 const a=(id,t)=>`<a href="#${id}">${t}</a>`;
@@ -475,9 +461,9 @@ function tree2(){
   ${node("fet",260,230,170,"MSP-FET VCC_TOOL","bench 3.3 V · both rails","C")}
   ${node("u4",260,400,170,"U4 ADM7155","3.29 V · bypassed","B")}
   ${node("mcu",600,20,210,"J10 → MSP430FR5994","DVCC · AVCC via FB1","D")}
-  ${node("sd",600,90,210,"J9 → microSD J1","10 µF + 100 nF","K")}
-  ${node("imu",600,160,210,"J8 → BMI270","link-switched","J")}
-  ${node("oled",600,230,210,"J4 OLED header","no link","L")}
+  ${node("sd",600,90,210,"J9 → microSD J1","optional extra","K")}
+  ${node("imu",600,160,210,"J8 → BMI270","optional extra","J")}
+  ${node("oled",600,230,210,"J4 OLED header","optional extra","L")}
   ${node("afed",600,300,210,"AD5941 DVDD/IOVDD","digital side","G")}
   ${node("afea",600,400,210,"AD5941 AVDD","analogue side","G")}
   </svg>`;
@@ -500,26 +486,26 @@ function bus2(){
   ${node("hdr",40,140,220,"J3 electrode header","7 pins, no switch","I")}
   ${node("dbg",40,240,220,"J11 to MSP-FET","Spy-Bi-Wire · UART","E")}
   ${node("leds",40,320,220,"Debug LEDs","D1 · D2","F")}
-  ${node("imu",870,80,220,"BMI270 U3","6-axis IMU · J8","J")}
-  ${node("sd",870,180,220,"microSD J1","logging · J9","K")}
-  ${node("oled",870,300,220,"OLED header J4","status display","L")}
+  ${node("imu",870,80,220,"BMI270 U3","optional · link J8","J")}
+  ${node("sd",870,180,220,"microSD J1","optional · link J9","K")}
+  ${node("oled",870,300,220,"OLED header J4","optional display","L")}
   </svg>`;
 }
 
 const DESIGN={
  kitVersion:"1.0",
  meta:{
-  docTitle:"Version 2 Portable Potentiostat · Hardware Guide", kicker:"Portable potentiostat · Version 2", title:"Hardware guide", sub:"Version_2.kicad_sch · KiCad 8 · development board",
-  mode:"guide", boardSize:"Dev board", year:"2026", storageKey:"v2-schematic-review-v1", summaryTitle:"Version 2 hardware review", sheet:"Version_2.kicad_sch", partCount:"74",
-  overviewHeading:"Portable potentiostat: how the board works",
-  overviewLead:"The MSP430FR5994 and AD5941 development board used by the portable-potentiostat handover. Every rail has its own link, so each part can be isolated, measured and powered on its own. Each section explains one block, part by part, with its datasheet's recommendation beside what the board uses. Click a block to see its section beside the diagram.",
-  tags:[["MSP430FR5994"],["AD5941"],["BMI270"],["Firmware and dashboard ↗",HO]],
+  docTitle:"Portable Potentiostat V1 · AD5941 Development Board · Hardware Guide", kicker:"Portable potentiostat V1 · PCB Version 2", title:"Hardware guide", sub:"AD5941 development board · Version_2.kicad_sch · KiCad 8",
+  mode:"guide", boardSize:"PCB Version 2", year:"2026", storageKey:"v2-schematic-review-v1", summaryTitle:"Portable Potentiostat V1 hardware guide", sheet:"Version_2.kicad_sch", partCount:"74",
+  overviewHeading:"Portable potentiostat V1: an AD5941 development board",
+  overviewLead:"A development board for the Analog Devices AD5941 electrochemical front end, run by an MSP430FR5994. With the firmware and dashboard in the handover repo, it is an open-source portable potentiostat. The board is Portable Potentiostat V1; its PCB design files are called Version 2. The BMI270 IMU, microSD socket and OLED header were added for testing and are not used by the potentiostat. Each has its own power link, so they stay off, but they are there if you want to extend the board. Click a block to see its section beside the diagram.",
+  tags:[["AD5941 development board"],["MSP430FR5994"],["Open-source potentiostat"],["Firmware and dashboard ↗",HO]],
   author:{name:"George Philippou",role:"PhD researcher",org:"Non-Invasive Bioelectronics Lab, University of Manchester",url:"https://github.com/Non-Invasive-Bioelectronics-Lab"},
   licence:{name:"MIT",url:"https://opensource.org/license/mit",text:"This guide and the kit that builds it are released under the MIT licence, like the handover firmware and dashboard. Datasheets, application notes and vendor code keep their own terms."},
-  designLine:"Version 2 development board: MSP430FR5994 + AD5941 + BMI270 + microSD + OLED header, one A2 sheet in KiCad 8. The silkscreen reads Board V1.0.",
+  designLine:"Portable Potentiostat V1, built from the Version 2 PCB design files: an AD5941 development board run by an MSP430FR5994, with an optional BMI270 IMU, microSD socket and OLED header for testing and extension. One A2 sheet in KiCad 8; the silkscreen reads Board V1.0.",
   repo:["Portable potentiostat handover (firmware, dashboard, guides)",HO],
-  aboutLead:"A hardware breakdown of the board in the portable-potentiostat repository: what each part does, what its datasheet asks for and what the board has, so others can understand, reproduce and debug it.",
-  sources:[["Version_2.kicad_sch","Schematic (title block reads 'Georges Multisense Version 1')"],["Version_2.kicad_pcb","Board layout"],["Verison_2_BOM.csv","Bill of materials (out of date: see section M)"],["Version_2_GerberFiles.zip","Fabrication outputs"]],
+  aboutLead:"A hardware guide to Portable Potentiostat V1, the AD5941 development board in the portable-potentiostat repository: what each part does, what its datasheet recommends and what the board uses, so others can understand, build on and debug it.",
+  sources:[["Version_2.kicad_sch","Schematic (PCB design Version 2)"],["Version_2.kicad_pcb","Board layout"],["Version_2_GerberFiles.zip","Fabrication outputs"]],
   bringupNav:"Set up a board", bringupCrumb:"Getting started", bringupLead:"The power and test arrangement used in the handover, in order. Letters refer to the sections; the handover repo has the full software steps.",
   disclaimer:"Research hardware, not a medical device. Values were checked against the linked datasheets and the board was bench tested for the handover; there is no guarantee of fitness for any purpose. Measure both rails when commissioning a new board."
  },

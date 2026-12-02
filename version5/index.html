@@ -271,7 +271,7 @@ body.vmax{overflow:hidden}
 
 <script>
 /* ===== Design data (from the design's design.js) ===== */
-const FAMILY=[{"key": "version2", "name": "Version 2", "what": "Portable potentiostat development board", "url": "https://georgephilippou.github.io/hardware-reviews/version2/"}, {"key": "version5", "name": "Version 5", "what": "Motion artefact board (published study)", "url": "https://georgephilippou.github.io/hardware-reviews/version5/"}];
+const FAMILY=[{"key": "version2", "name": "Portable Potentiostat V1", "what": "AD5941 development board (PCB Version 2), used as an open-source portable potentiostat", "url": "https://georgephilippou.github.io/hardware-reviews/version2/"}, {"key": "version5", "name": "Version 5", "what": "Motion artefact board (published study)", "url": "https://georgephilippou.github.io/hardware-reviews/version5/"}];
 const FAMILY_SELF="version5";
 /* Version 5 portable potentiostat (MSP430FR5994 + AD5941 + BMI270 + microSD): design data for the schematic review kit.
    Source: ~/Documents/KiCad/8.0/projects/Version_5/Version_5.kicad_sch (one A2 sheet, 59 parts). Board 41.6 × 39 mm, two layers. */
@@ -322,14 +322,14 @@ const S=[
  notes:{fw:"Without a 32 kHz crystal the 1 kHz time base comes from the DCO. The paper measured 101.66 Hz IMU rate with no drift over 600 s, so this is fine for synchronisation, but absolute time drifts with temperature."}},
 {id:"D",grp:"MCU",nav:"Programming and reset",title:"Programming, UART and reset",ic:"J11 · SW2 · R8 · C25",sheet:"MSP-FET Debugger and MCU Reset blocks",grid:"right",
  lead:"J11 connects the TI MSP-FET for Spy-Bi-Wire programming and the back-channel UART used by the Python dashboard. SW2 resets the MCU.",
- know:["J11's pin order is not the one in the handover connection guide, which was written for the Version 2 board. Wire the programming lead by signal name, not pin number.","J11 has no supply pin. Run the board from its battery while programming, and set the MSP-FET to sense an external target voltage."],
+ know:["J11's pin order is not the one in the handover connection guide, which was written for Portable Potentiostat V1 (PCB Version 2). Wire the programming lead by signal name, not pin number.","J11 has no supply pin. Run the board from its battery while programming, and set the MSP-FET to sense an external target voltage."],
  ds:[["TI MSP430FR5994",TI("msp430fr5994")],["TI MSP-FET","https://www.ti.com/tool/MSP-FET"],["Omron B3FS",OP("B3FS-1000P")]],
  img:[["img/v5_debug.webp","J11 header"],["img/v5_reset.webp","Reset"]],
  items:[
   ["R8","47k","RST/NMI pull-up","47 kΩ to DVCC","47k to D3V3","ok"],
   ["C25","1 nF","RST/NMI filter","≤ 2.2 nF when using Spy-Bi-Wire","1 nF","ok"],
   ["SW2","B3FS tact","Manual reset","Pull RST low","To GND. ERC: unit B of the DPST symbol is not placed (both contacts are joined inside the switch)","ok"],
-  ["J11 pin order","1 GND · 2 TEST · 3 TXD · 4 RXD · 5 RST","Header","—","Different from the order in the handover connection guide (written for the Version 2 board, where pin 1 is TEST). Label the harness by signal, not pin number","chk"],
+  ["J11 pin order","1 GND · 2 TEST · 3 TXD · 4 RXD · 5 RST","Header","—","Different from the order in the handover connection guide (written for Portable Potentiostat V1, PCB Version 2, where pin 1 is TEST). Label the harness by signal, not pin number","chk"],
   ["J11 power","none","Target power","MSP-FET pin 4 senses an externally powered target","No VCC pin: run from the battery while programming, and check the FET's target-voltage setting","chk"],
   ["UART","P2.0 TXD · P2.1 RXD","Back-channel","eUSCI_A0 to MSP-FET pins 12 / 14","UCA0 on J11 pins 3 / 4","ok"],
   ["TEST","pin 37","SBWTCK","Internal pull-down; no external part","Straight to J11","ok"]]},
