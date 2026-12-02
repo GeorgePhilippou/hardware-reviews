@@ -293,6 +293,34 @@ body.vmax{overflow:hidden}
 .tdot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}
 .tdot.ok{background:var(--ok)} .tdot.prob{background:var(--bad)}
 @media (max-width:980px){.tgrid{grid-template-columns:minmax(0,1fr)}.tcard{position:static;order:-1}.tview .viewer{height:min(46vh,420px)}}
+/* whole-sheet viewer */
+.sheetv{background:#fbfbf8}
+.sheetv .stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.sheetv .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.sheetv svg.hl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hl rect{fill:none;vector-effect:non-scaling-stroke}
+.hl .hl-sec{fill:rgba(180,88,31,.07);stroke:rgba(180,88,31,.35);stroke-width:1;stroke-dasharray:4 3}
+.hl .hl-ok{stroke:#1f7a4c;stroke-width:2;fill:rgba(31,122,76,.08)}
+.hl .hl-prob{stroke:#b3261e;stroke-width:2.5;fill:rgba(179,38,30,.10)}
+.hl .hl-cur{stroke:#e0661b;stroke-width:3;fill:rgba(224,102,27,.10);filter:drop-shadow(0 0 3px rgba(224,102,27,.55))}
+.vpanel.max .seg,.vpanel.max .btn{font-size:13px}
+
+/* compact trace header so the sheet and the card fit one laptop screen */
+.thead h1{font-size:24px;margin:2px 0 4px}
+.thead .lead{font-size:13.5px}
+.tview .viewer.sheetv{height:max(420px,calc(100vh - 330px))}
+.tnet{margin:10px 0}
+
+/* full-screen action bar (trace view) */
+.tmax{display:none}
+.vpanel.max:has(.tmax){grid-template-rows:auto auto 1fr}
+.vpanel.max .tmax{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tmax-part{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.tmax-part b{font-size:15px}
+.tmax-part span.mono{color:var(--mute);font-size:12.5px}
+.tmax-i{margin-left:auto;font-size:12px;color:var(--mute)}
+.tmax .btn{height:32px;font-size:13px}
+.tmax-note{flex:1 1 100%;height:34px;padding:0 10px;border:1px solid var(--bad);border-radius:6px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13px}
 </style>
 <body>
 <div class="app">
@@ -625,6 +653,19 @@ const trDone=t=>trStops(t).filter(p=>st.ok[sid_(p)]).length;
 const trProb=t=>trStops(t).filter(p=>st.prob[sid_(p)]).length;
 const probs=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(st.prob[iid(s,k)]) f.push([s,x,k]);}));return f;};
 const ppill='<span class="pill p-prob">PROBLEM</span>';
+/* whole-sheet data (sheets.js from skill/scripts/sheet_map.py): find the parts a row names */
+const HAS_SHEETS=typeof SHEETS!=="undefined"&&typeof PARTS!=="undefined";
+function refsIn(t){const out=new Set();if(!HAS_SHEETS) return [];
+  String(t).replace(/\b([A-Z]{1,3})(\d{1,3})\s*[–-]\s*(?:([A-Z]{1,3}))?(\d{1,3})\b/g,(m,p,a,p2,b)=>{if(!p2||p2===p) for(let i=+a;i<=+b&&i-a<40;i++) out.add(p+i);return m;});
+  (String(t).match(/\b[A-Z]{1,3}\d{1,3}\b/g)||[]).forEach(r=>out.add(r));
+  return [...out].filter(r=>PARTS[r]);}
+const mainRefs=s=>refsIn(s.ic);
+/* the parts to outline for a row, on one sheet: its own parts, else the section's main IC */
+function rowParts(s,x){let r=refsIn(x[0]+" "+x[1]),own=true;if(!r.length){r=mainRefs(s);own=false;}if(!r.length) return null;
+  const cnt={};r.forEach(q=>cnt[PARTS[q][0]]=(cnt[PARTS[q][0]]||0)+1);const sh=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  return {sheet:sh,refs:r.filter(q=>PARTS[q][0]===sh),own};}
+const boxesOf=ref=>{const v=PARTS[ref],o=[];for(let i=1;i<v.length;i+=4) o.push(v.slice(i,i+4));return o;};
+const unionOf=refs=>{let b=null;refs.forEach(r=>boxesOf(r).forEach(q=>{b=b?[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]:q.slice();}));return b;};
 const pillCls={ok:"p-ok",chk:"p-chk",dec:"p-dec"}, pillTxt={ok:"OK",chk:"CHECK",dec:"TRADE-OFF"};
 const pill=k=>`<span class="pill ${pillCls[k]}">${pillTxt[k]}</span>`;
 const sectStatus=s=>{const ks=new Set(s.items.map(x=>x[5]));return ["ok","chk","dec"].filter(k=>ks.has(k));};
@@ -717,8 +758,8 @@ function vSection(s){
   const i=SEC.indexOf(s),prev=SEC[i-1],next=SEC[i+1];
   const imgTabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===0}">${esc(m[1])}</button>`).join("")}</div>`:"";
   const where=s.sheet?`${esc(s.sheet)} · ${esc(s.grid)}`:`${esc(M.sheet||"Sheet")} · grid ${esc(s.grid)}`;
-  const viewer=s.img.length?`<div class="panel vpanel" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${where}</span><div class="sp">${imgTabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Expand to the full window (F)">Expand ⤢</button><a class="btn" id="full" href="${s.img[0][0]}" target="_blank" rel="noopener">Full size ↗</a></div></div>
-    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F to expand</span></div></div>`:"";
+  const viewer=s.img.length?`<div class="panel vpanel" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${where}</span><div class="sp">${imgTabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Full screen (F)">Full screen ⤢</button></div></div>
+    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F for full screen</span></div></div>`:"";
   const rh=s.ruleHead||(GUIDE?"Datasheet recommends":"Datasheet asks for"), oh=GUIDE?"On this board":"Ours";
   const rows=GUIDE?s.items.map(x=>`<div class="row">
     <div class="cell part txt"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>
@@ -794,8 +835,11 @@ function vTrace(t,i){
   const nextHref=i<P.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:"#findings";
   const nextLbl=i<P.length-1?"Next part →":nt2?`Next trace: ${esc(nt2.title)} →`:"Open findings →";
   const tabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===k0}">${esc(m[1])}</button>`).join("")}</div>`:"";
-  const viewer=s.img.length?`<div class="panel vpanel tview" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${s.sheet?esc(s.sheet):esc(M.sheet||"")} · ${esc(s.grid)}</span><div class="sp">${tabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Expand to the full window (F)">Expand ⤢</button><a class="btn" id="full" href="${s.img[k0][0]}" target="_blank" rel="noopener">Full size ↗</a></div></div>
-    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[k0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F to expand</span></div></div>`:`<div class="panel pb">No schematic crop for this section.</div>`;
+  const rp=rowParts(s,x);
+  const bar=`<div class="tmax"><span class="tmax-part"><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span> ${pr?ppill:on?'<span class="pill p-ok">CORRECT</span>':""}</span><span class="tmax-i mono">${i+1} / ${P.length}</span>
+    <a class="btn" href="#t-${t.id}/${Math.max(0,i-1)}" aria-label="Previous part">←</a><button type="button" class="btn tok ${on?"on":""}" data-t="ok">✓ Correct</button><button type="button" class="btn tpb ${pr?"on":""}" data-t="prob">! Problem</button><a class="btn primary" href="${nextHref}" aria-label="Next">→</a>${pr?`<input class="tmax-note" data-nt="${id}" value="${esc(nt)}" placeholder="What is wrong, and what to change">`:""}</div>`;
+  const viewer=rp?sheetViewer(t,P,i,rp,bar):s.img.length?`<div class="panel vpanel tview" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${s.sheet?esc(s.sheet):esc(M.sheet||"")} · ${esc(s.grid)}</span><div class="sp">${tabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Full screen (F)">Full screen ⤢</button></div></div>
+    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[k0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F for full screen</span></div></div>`:`<div class="panel pb">No schematic crop for this section.</div>`;
   return `<div class="head thead"><div class="crumb">Trace ${ti+1} of ${TR.length}</div><h1>${esc(t.title)}</h1><p class="lead">${esc(t.lead)}</p></div>
   <div class="panel tprog"><div class="tprog-top"><span><b>${d}</b> of ${P.length} correct${np?` · <b class="tp">${np}</b> problem${np>1?"s":""}`:""}</span><span class="mono">Part ${i+1} of ${P.length}</span></div><div class="tchips">${chips}</div></div>
   <div class="tnet"><span class="k">${s.id}</span><span class="tnet-path">${esc(p.net)}</span><a href="#${s.id}">Section ${s.id}: ${esc(s.title)} →</a></div>
@@ -809,13 +853,66 @@ function vTrace(t,i){
     <div class="tctx"><div class="tctx-h">In this step</div>${ctx}</div>
    </div></div>`;
 }
+function sheetViewer(t,P,i,rp,bar){
+  const S=SHEETS[rp.sheet],secRefs=new Set();
+  P[i].s.items.forEach(x=>{const q=rowParts(P[i].s,x);if(q&&q.sheet===rp.sheet) q.refs.forEach(r=>secRefs.add(r));});
+  /* state of every part touched by this trace, on this sheet */
+  const mark={};P.forEach((q,j)=>{const z=rowParts(q.s,q.s.items[q.k]);if(!z||z.sheet!==rp.sheet||!z.own) return;const qi=sid_(q);
+    const v=st.prob[qi]?"prob":st.ok[qi]?"ok":null;if(!v) return;z.refs.forEach(r=>{if(mark[r]!=="prob") mark[r]=v;});});
+  const rect=(b,c)=>`<rect class="${c}" x="${b[0]-.8}" y="${b[1]-.8}" width="${b[2]-b[0]+1.6}" height="${b[3]-b[1]+1.6}" rx="1"/>`;
+  let g="";secRefs.forEach(r=>{if(!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-sec"+(mark[r]?" hl-"+mark[r]:"")));});
+  Object.keys(mark).forEach(r=>{if(!secRefs.has(r)&&!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-"+mark[r]));});
+  rp.refs.forEach(r=>boxesOf(r).forEach(b=>g+=rect(b,"hl-cur")));
+  const lbl=rp.refs.slice(0,6).join(" · ")+(rp.refs.length>6?` +${rp.refs.length-6}`:"");
+  const cur=unionOf(rp.refs),sec=unionOf([...secRefs]);
+  return `<div class="panel vpanel tview" id="vpanel" data-sheet="${rp.sheet}" data-cur="${cur.join(",")}" data-sec="${(sec||cur).join(",")}">
+   <div class="ph"><h2>${esc(S.title)}</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">sheet ${rp.sheet+1} of ${SHEETS.length} · ${rp.own?"":"section IC: "}${esc(lbl)}</span>
+   <div class="sp"><div class="seg" role="group" aria-label="Zoom to"><button type="button" data-fit="cur" aria-pressed="true">Part</button><button type="button" data-fit="sec" aria-pressed="false">Section</button><button type="button" data-fit="all" aria-pressed="false">Whole sheet</button></div>
+   <button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button>
+   <button class="btn" type="button" id="vmax" aria-pressed="false" title="Full screen (F)">Full screen ⤢</button></div></div>
+   ${bar||""}
+   <div class="viewer sheetv" id="viewer"><div class="stage" id="stage"><img id="vimg" src="${S.img}" alt="${esc(S.title)} schematic sheet" draggable="false"><svg class="hl" viewBox="0 0 ${S.w} ${S.h}" preserveAspectRatio="none" aria-hidden="true">${g}</svg></div>
+   <span class="hint">drag to pan · scroll to zoom · 1 part · 2 section · 3 whole sheet · F full screen</span></div></div>`;
+}
+/* whole-sheet viewer: zoom by resizing the stage (the SVG stays sharp), pan by translating it.
+   It remembers where it was, so stepping to the next part on the same sheet glides there. */
+let SHV={sheet:-1};
+function initSheet(){
+  const P=document.getElementById("vpanel"),v=document.getElementById("viewer"),stg=document.getElementById("stage");if(!P||!stg) return;
+  const S=SHEETS[+P.dataset.sheet],box=k=>P.dataset[k].split(",").map(Number);
+  let sc,s,x,y,mode="cur",tmr=0;
+  const vw=()=>v.clientWidth,vh=()=>v.clientHeight,minS=()=>Math.min(vw()/S.w,vh()/S.h)*.9,maxS=16;
+  const paint=(anim)=>{stg.style.transition=anim?"transform .45s cubic-bezier(.3,.7,.2,1)":"none";stg.style.transform=`translate(${x}px,${y}px) scale(${s/sc})`;};
+  const commit=()=>{sc=s;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";paint(false);SHV={sheet:S.key,s,x,y};};
+  const later=()=>{clearTimeout(tmr);tmr=setTimeout(commit,160);};
+  const target=k=>{if(k==="all") return [0,0,S.w,S.h];const b=box(k),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+    const pw=k==="cur"?Math.max(b[2]-b[0]+30,100):b[2]-b[0]+16,ph=k==="cur"?Math.max(b[3]-b[1]+30,62):b[3]-b[1]+16;return [cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2];};
+  const fit=(k,anim)=>{mode=k;document.querySelectorAll("[data-fit]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fit===k));
+    const b=target(k),ns=Math.max(minS(),Math.min(maxS,Math.min(vw()/(b[2]-b[0]),vh()/(b[3]-b[1]))));
+    s=ns;x=vw()/2-(b[0]+b[2])/2*s;y=vh()/2-(b[1]+b[3])/2*s;paint(anim);clearTimeout(tmr);tmr=setTimeout(commit,anim?470:0);};
+  if(SHV.sheet===S.key){sc=SHV.s;s=SHV.s;x=SHV.x;y=SHV.y;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";paint(false);requestAnimationFrame(()=>requestAnimationFrame(()=>fit("cur",true)));}
+  else{sc=s=minS();x=y=0;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";fit("cur",false);}
+  const zoom=(f,cx=vw()/2,cy=vh()/2)=>{const ns=Math.min(Math.max(s*f,minS()),maxS);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;paint(false);later();};
+  v.addEventListener("wheel",e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0025)),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+  let drag=null;
+  v.addEventListener("pointerdown",e=>{drag={px:e.clientX,py:e.clientY,x,y};v.setPointerCapture(e.pointerId);v.classList.add("drag");});
+  v.addEventListener("pointermove",e=>{if(!drag)return;x=drag.x+e.clientX-drag.px;y=drag.y+e.clientY-drag.py;paint(false);});
+  const end=()=>{if(drag){drag=null;v.classList.remove("drag");SHV={sheet:S.key,s:sc,x,y};if(s!==sc) later();}};
+  v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
+  v.addEventListener("dblclick",e=>{const r=v.getBoundingClientRect();zoom(2,e.clientX-r.left,e.clientY-r.top);});
+  document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>zoom(+b.dataset.z>0?1.5:1/1.5));
+  document.querySelectorAll("[data-fit]").forEach(b=>b.onclick=()=>fit(b.dataset.fit,true));
+  initSheet.key=k=>fit(k,true);
+  makeMax(P,()=>fit(mode,false));
+  window.onresize=()=>fit(mode,false);
+}
 function tAct(kind,key){
   const m=(location.hash||"").match(/^#t-([\w-]+)(?:\/(\d+))?$/);if(!m) return;
   const t=TR.find(q=>q.id===m[1]),P=trStops(t),i=Math.min(+(m[2]||0),P.length-1),id=sid_(P[i]);
   if(kind==="ok"){if(st.ok[id]&&!st.prob[id]){if(key){location.hash=document.getElementById("tnext").getAttribute("href");return;}delete st.ok[id];save();route();return;}st.ok[id]=1;delete st.prob[id];save();
     if(trDone(t)===P.length) toast(`${t.title}: every part correct`);
     location.hash=document.getElementById("tnext").getAttribute("href");}
-  else{if(st.prob[id]){delete st.prob[id];save();route();return;}st.prob[id]=1;delete st.ok[id];save();route();const n=document.getElementById("tnote");if(n){n.focus();}}
+  else{if(st.prob[id]){delete st.prob[id];save();route();return;}st.prob[id]=1;delete st.ok[id];save();route();const n=MAXON?document.querySelector(".tmax-note"):document.getElementById("tnote");if(n){n.focus();}}
 }
 function vFab(){
   return `<div class="head"><div class="crumb">Board-wide</div><h1>${esc(M.fabNav||"Before fabrication")}</h1><p class="lead">${esc(M.fabLead||"Checks that cover the whole board rather than one section. Work through them after routing, once every section is done.")}</p></div>
@@ -852,6 +949,21 @@ function vAbout(){
   <div class="panel"><div class="ph"><h2>Built with</h2></div><div class="pb" style="font-size:13px;color:var(--ink2)">Schematic Review Kit ${esc(DESIGN.kitVersion||"")} by ${esc(a.name||"")}. One <span class="mono">design.js</span> file per board; the page, styles and engine are shared, so every board has the same layout.</div></div>`;
 }
 
+/* ---------- full screen: the real browser full screen where allowed, else fill the window ---------- */
+/* The whole page goes full screen (not the panel), so the viewer can be redrawn between
+   trace steps without dropping out of full screen; MAXON carries the state across redraws. */
+let MAXON=false;
+function makeMax(P,refit){
+  const btn=document.getElementById("vmax"),root=document.documentElement;
+  const show=on=>{P.classList.toggle("max",on);document.body.classList.toggle("vmax",on);btn.setAttribute("aria-pressed",on);btn.textContent=on?"Close ✕":"Full screen ⤢";requestAnimationFrame(refit);};
+  const fsOK=document.fullscreenEnabled&&root.requestFullscreen;
+  const toggle=()=>{btn.blur();const on=!MAXON;MAXON=on;show(on);
+    if(fsOK){if(on&&!document.fullscreenElement) root.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{});}};
+  document.onfullscreenchange=()=>{if(!document.fullscreenElement&&MAXON){MAXON=false;show(false);}};
+  if(MAXON) show(true);
+  btn.onclick=toggle;
+  initViewer.key=e=>{if(e.target.closest&&e.target.closest("textarea,input")) return;if(e.key==="f"||e.key==="F") toggle();else if(e.key==="Escape"&&MAXON&&!document.fullscreenElement){MAXON=false;show(false);}};
+}
 /* ---------- viewer ---------- */
 function initViewer(){
   const v=document.getElementById("viewer"),img=document.getElementById("vimg"); if(!v) return;
@@ -859,9 +971,7 @@ function initViewer(){
   const apply=()=>img.style.transform=`translate(${x}px,${y}px) scale(${s})`;
   const P=document.getElementById("vpanel");
   const doFit=()=>{const w=img.naturalWidth||1,h=img.naturalHeight||1;v.style.height="";const big=P.classList.contains("max");const maxH=v.clientHeight;fit=v.clientWidth/w;if(!big&&h*fit<maxH){v.style.height=Math.max(300,Math.round(h*fit))+"px";}fit=Math.min(fit,v.clientHeight/h);s=fit;x=(v.clientWidth-w*s)/2;y=(v.clientHeight-h*s)/2;apply();};
-  const setMax=on=>{P.classList.toggle("max",on);document.body.classList.toggle("vmax",on);const b=document.getElementById("vmax");b.setAttribute("aria-pressed",on);b.textContent=on?"Close ✕":"Expand ⤢";requestAnimationFrame(doFit);};
-  document.getElementById("vmax").onclick=()=>setMax(!P.classList.contains("max"));
-  initViewer.key=e=>{if(e.target.closest&&e.target.closest("textarea,input")) return;if(e.key==="f"||e.key==="F") setMax(!P.classList.contains("max"));else if(e.key==="Escape"&&P.classList.contains("max")) setMax(false);};
+  makeMax(P,doFit);
   const zoom=(f,cx=v.clientWidth/2,cy=v.clientHeight/2)=>{const ns=Math.min(Math.max(s*f,fit*0.8),fit*8);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply();};
   img.onload=doFit; if(img.complete) doFit();
   v.addEventListener("wheel",e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);},{passive:false});
@@ -872,7 +982,7 @@ function initViewer(){
   v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
   v.addEventListener("dblclick",e=>{const r=v.getBoundingClientRect();zoom(2,e.clientX-r.left,e.clientY-r.top);});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const z=+b.dataset.z;z===0?doFit():zoom(z>0?1.4:1/1.4);});
-  document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{const m=VIEWIMGS[+b.dataset.img];img.src=m[0];document.getElementById("full").href=m[0];
+  document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{const m=VIEWIMGS[+b.dataset.img];img.src=m[0];
     document.querySelectorAll("[data-img]").forEach(o=>o.setAttribute("aria-pressed",o===b));});
   window.onresize=doFit;
 }
@@ -903,13 +1013,14 @@ function peek(id,g){
 }
 function closePeek(){const p=document.getElementById("peek");if(p.hidden) return;p.hidden=true;document.body.classList.remove("peeking");document.querySelectorAll("svg.tree .node.sel").forEach(n=>n.classList.remove("sel"));}
 document.addEventListener("keydown",e=>{
-  if(cur.startsWith("t-")&&!(e.target.closest&&e.target.closest("textarea,input,button,a"))&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+  if(cur.startsWith("t-")&&!(e.target.closest&&e.target.closest("textarea,input,select"))&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
     if(e.key==="Enter"){e.preventDefault();tAct("ok",1);return;}
     if(e.key==="p"||e.key==="P"){e.preventDefault();tAct("prob");return;}
+    if(initSheet.key&&document.getElementById("stage")&&["1","2","3"].includes(e.key)){e.preventDefault();initSheet.key({"1":"cur","2":"sec","3":"all"}[e.key]);return;}
     if(e.key==="ArrowRight"){e.preventDefault();location.hash=document.getElementById("tnext").getAttribute("href");return;}
     if(e.key==="ArrowLeft"){e.preventDefault();const a=document.querySelector(".tnav a");if(a&&!a.hasAttribute("aria-disabled")) location.hash=a.getAttribute("href");return;}
   }
-  if(e.key==="Escape"){if(e.target.id==="tnote"){e.target.blur();return;} closePeek();} if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
+  if(e.key==="Escape"){if(e.target.id==="tnote"||e.target.classList.contains("tmax-note")){e.target.blur();return;} closePeek();} if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
 
 let cur="overview";
 const VIEWS={overview:vOverview,about:vAbout};
@@ -921,13 +1032,16 @@ function route(){
   const sec=SEC.find(s=>s.id===h);
   const tm=h.match(/^t-([\w-]+)(?:\/(\d+))?$/),tr=tm&&TR.find(t=>t.id===tm[1]);
   cur=sec?h:tr?`t-${tr.id}`:(VIEWS[h]?h:"overview");
-  closePeek(); document.body.classList.remove("vmax"); window.onresize=null;
+  closePeek(); window.onresize=null;
   document.getElementById("view").innerHTML=sec?vSection(sec):tr?vTrace(tr,+(tm[2]||0)):VIEWS[cur]();
   document.title=sec?`${sec.id} · ${sec.title} — ${M.docTitle}`:tr?`${TR.indexOf(tr)+1} · ${tr.title} — ${M.docTitle}`:M.docTitle;
   renderNav(cur);
-  if(sec||tr) initViewer(); else document.querySelectorAll("svg.tree").forEach(fitSvg);
+  if(tr&&document.getElementById("stage")) initSheet(); else if(sec||tr) initViewer(); else document.querySelectorAll("svg.tree").forEach(fitSvg);
+  if(!tr) SHV={sheet:-1};
+  if(MAXON&&!document.getElementById("vpanel")){MAXON=false;document.body.classList.remove("vmax");if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});}
   document.querySelectorAll("[data-go]").forEach(g=>{const go=()=>g.closest("svg.tree")&&!sec?peek(g.dataset.go,g):(location.hash=g.dataset.go);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
-  window.scrollTo(0,0);
+  if(!(tr&&route.lastTr===tr.id)) window.scrollTo(0,0);
+  route.lastTr=tr?tr.id:null;
 }
 const VIEW=document.getElementById("view");
 VIEW.addEventListener("change",e=>{
