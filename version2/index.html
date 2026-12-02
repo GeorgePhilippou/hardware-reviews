@@ -16,7 +16,7 @@
   --bg:#f6f7f8; --surface:#ffffff; --sunken:#eef1f3; --ink:#14191c; --ink2:#3c464c; --mute:#6b777e; --line:#e2e6e9; --line2:#d3d9dd;
   --accent:#b4581f; --accent-ink:#ffffff; --accent-soft:#f7e7dc;
   --usb:#2c6aa0; --bat:#b4581f; --sys:#2d7a5a; --ctl:#8a949a;
-  --ok:#1f7a4c; --ok-bg:#e3f3ea; --chk:#8f5f00; --chk-bg:#fbf0d2; --dec:#3b5ba5; --dec-bg:#e5ebf8;
+  --ok:#1f7a4c; --ok-bg:#e3f3ea; --chk:#8f5f00; --chk-bg:#fbf0d2; --dec:#3b5ba5; --dec-bg:#e5ebf8; --bad:#b3261e; --bad-bg:#fbe4e1;
   --shadow:0 1px 2px rgba(20,25,28,.05),0 4px 16px rgba(20,25,28,.05);
   --schem:#f5f4ee;
   --f-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -26,13 +26,13 @@
   --bg:#0f1214; --surface:#171b1e; --sunken:#1d2226; --ink:#e8ecee; --ink2:#c1c9ce; --mute:#8b979e; --line:#262d32; --line2:#323b41;
   --accent:#e58f55; --accent-ink:#1a0f08; --accent-soft:#3a2617;
   --usb:#76aee0; --bat:#e58f55; --sys:#6cc59b; --ctl:#7b868d;
-  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640;
+  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640; --bad:#ff8a80; --bad-bg:#3a1a18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --schem:#e9e7df; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1214; --surface:#171b1e; --sunken:#1d2226; --ink:#e8ecee; --ink2:#c1c9ce; --mute:#8b979e; --line:#262d32; --line2:#323b41;
   --accent:#e58f55; --accent-ink:#1a0f08; --accent-soft:#3a2617;
   --usb:#76aee0; --bat:#e58f55; --sys:#6cc59b; --ctl:#7b868d;
-  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640;
+  --ok:#6fd39c; --ok-bg:#16301f; --chk:#e9bd55; --chk-bg:#352a10; --dec:#9ab5f2; --dec-bg:#1c2640; --bad:#ff8a80; --bad-bg:#3a1a18;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --schem:#e9e7df; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -87,7 +87,7 @@ a.tag::after{content:"↗";font-size:11px;color:var(--mute)}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;background:var(--sunken)}
 .seg button{border:0;background:transparent;padding:4px 10px;font-size:12px;color:var(--mute)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
-.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--ink2)}
+.btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;height:28px;padding:0 11px;border:1px solid var(--line2);border-radius:7px;background:var(--surface);font-size:12.5px;color:var(--ink2)}
 .btn:hover{color:var(--ink);border-color:var(--mute)}
 .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .btn.icon{width:28px;padding:0;justify-content:center;font-family:var(--f-mono)}
@@ -239,6 +239,60 @@ body.vmax{overflow:hidden}
 @media (max-width:1100px){.checks.guide .row{grid-template-columns:130px 1fr 1fr}}
 @media (max-width:760px){.checks.guide .row,.checks .lrow{grid-template-columns:1fr;gap:6px}.checks .lrow{grid-template-columns:28px 1fr 28px}.checks .lrow>.cell{grid-column:2 / 3}.checks .lrow>.nb{grid-column:3;grid-row:1}}
 @media (max-width:760px){.checks.guide .row>.cell{grid-column:auto}}
+
+/* problem state */
+.p-prob{color:var(--bad);background:var(--bad-bg)}
+.nav .cnt.prob{color:var(--bad);font-weight:600}
+.checks .row.prob{box-shadow:inset 3px 0 0 var(--bad)}
+.probs{border-left:3px solid var(--bad)}
+/* trace walkthrough */
+.thead{margin-bottom:12px}
+.thead .lead{max-width:78ch}
+.tprog{padding:12px 16px;display:grid;gap:10px}
+.tprog-top{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink2)}
+.tprog-top .mono{font-size:12px;color:var(--mute)}
+.tprog .tp{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tchip{width:14px;height:14px;border-radius:3px;background:var(--sunken);border:1px solid var(--line2);display:block}
+.tchip.ok{background:var(--ok);border-color:var(--ok)}
+.tchip.prob{background:var(--bad);border-color:var(--bad)}
+.tchip.cur{outline:2px solid var(--accent);outline-offset:2px}
+.tchip:hover{border-color:var(--accent)}
+.tsep{width:1px;height:14px;background:var(--line2);margin:0 4px}
+.tnet{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.tnet .k{font-family:var(--f-mono);font-size:11px;font-weight:600;min-width:20px;height:20px;display:inline-grid;place-items:center;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+.tnet-path{font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--ink)}
+.tnet a{margin-left:auto;font-size:12.5px;color:var(--accent)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:14px;align-items:start}
+.tview .viewer{height:min(62vh,640px)}
+.tcard{padding:16px;display:grid;gap:14px;position:sticky;top:12px;border-top:3px solid var(--line2)}
+.tcard.ok{border-top-color:var(--ok)} .tcard.prob{border-top-color:var(--bad)}
+.tpart{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.tpart b{display:block;font-size:17px;font-weight:600}
+.tpart span.mono{font-size:12.5px;color:var(--mute)}
+.tdl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+.tdl dt{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+.tdl dd{margin:0;color:var(--ink)}
+.tact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbtn{justify-content:center;height:40px;font-size:14px;font-weight:600}
+.tbtn kbd{font-family:var(--f-mono);font-size:10px;font-weight:500;padding:1px 5px;border-radius:3px;border:1px solid currentColor;opacity:.6;margin-left:6px}
+.tok.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tpb.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.tok:not(.on):hover{border-color:var(--ok);color:var(--ok)} .tpb:not(.on):hover{border-color:var(--bad);color:var(--bad)}
+#tnote{width:100%;min-height:64px;resize:vertical;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--sunken);color:var(--ink)}
+.tcard.prob #tnote{border-color:var(--bad)}
+.tnav{display:flex;justify-content:space-between;gap:8px}
+.tnav a[aria-disabled]{opacity:.4;pointer-events:none}
+.tctx{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:2px}
+.tctx-h{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.tctx-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:5px;font-size:12.5px;color:var(--ink2);text-decoration:none}
+.tctx-row span.mono{color:var(--mute);font-size:11.5px;margin-left:auto;text-align:right}
+.tctx-row b{font-size:12px;font-weight:600}
+.tctx-row.cur{background:var(--accent-soft);color:var(--ink)}
+.tctx-row:hover{background:var(--sunken)}
+.tdot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}
+.tdot.ok{background:var(--ok)} .tdot.prob{background:var(--bad)}
+@media (max-width:980px){.tgrid{grid-template-columns:minmax(0,1fr)}.tcard{position:static;order:-1}.tview .viewer{height:min(46vh,420px)}}
 </style>
 <body>
 <div class="app">
@@ -543,11 +597,13 @@ function OP(q){return `https://octopart.com/search?q=${encodeURIComponent(q)}`;}
 const FAM=(typeof FAMILY!=="undefined"?FAMILY:[]), FSELF=(typeof FAMILY_SELF!=="undefined"?FAMILY_SELF:"");
 const M=DESIGN.meta, SEC=DESIGN.sections, STG=DESIGN.stages||[], FAB=DESIGN.fab||[];
 const GUIDE=M.mode==="guide";
+const TR=GUIDE?[]:(DESIGN.traces||[]);
+let VIEWIMGS=[];
 
 /* ---------- state ---------- */
 const KEY=M.storageKey;
-let st={ok:{},note:{},lay:{}};
-const load=o=>{st=Object.assign({ok:{},note:{},lay:{}},o||{});};
+let st={ok:{},note:{},lay:{},prob:{}};
+const load=o=>{st=Object.assign({ok:{},note:{},lay:{},prob:{}},o||{});};
 if(!GUIDE){try{const raw=localStorage.getItem(KEY); if(raw) load(JSON.parse(raw));}catch(e){}}
 const save=()=>{if(GUIDE) return;st.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -562,10 +618,17 @@ const fabDone=()=>FAB.reduce((a,g,k)=>a+g.items.filter((_,i)=>st.lay[fid(k,i)]).
 const layTotal=()=>SEC.reduce((a,s)=>a+LAY(s).length,0)+fabTotal();
 const layAll=()=>SEC.reduce((a,s)=>a+layDone(s),0)+fabDone();
 const secN=s=>s.items.length+LAY(s).length, secD=s=>doneIn(s)+layDone(s);
+/* traces: ordered walks through the parts, following power and signals */
+const trStops=t=>{const o=[];t.steps.forEach((g,gi)=>{const s=SEC.find(q=>q.id===g[0]);const ix=g[1]==="all"?s.items.map((_,i)=>i):g[1];ix.forEach(k=>o.push({s,k,gi,net:g[2],img:g[3]||0}));});return o;};
+const sid_=p=>iid(p.s,p.k);
+const trDone=t=>trStops(t).filter(p=>st.ok[sid_(p)]).length;
+const trProb=t=>trStops(t).filter(p=>st.prob[sid_(p)]).length;
+const probs=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(st.prob[iid(s,k)]) f.push([s,x,k]);}));return f;};
+const ppill='<span class="pill p-prob">PROBLEM</span>';
 const pillCls={ok:"p-ok",chk:"p-chk",dec:"p-dec"}, pillTxt={ok:"OK",chk:"CHECK",dec:"TRADE-OFF"};
 const pill=k=>`<span class="pill ${pillCls[k]}">${pillTxt[k]}</span>`;
 const sectStatus=s=>{const ks=new Set(s.items.map(x=>x[5]));return ["ok","chk","dec"].filter(k=>ks.has(k));};
-const findings=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]!=="ok"&&!st.ok[iid(s,k)]) f.push([s,x,k]);}));return f;};
+const findings=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(x[5]!=="ok"&&!st.ok[iid(s,k)]&&!st.prob[iid(s,k)]) f.push([s,x,k]);}));return f;};
 const cur_a=(c,v)=>c===v?'aria-current="page"':"";
 
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1800);}
@@ -585,9 +648,12 @@ function renderNav(cur){
   const nf=findings().length;
   let h=`<h4>${GUIDE?"Guide":"Review"}</h4>
    <a href="#overview" ${cur_a(cur,"overview")}><span class="k">◎</span>Overview<span></span></a>`;
-  if(!GUIDE) h+=`<a href="#findings" ${cur_a(cur,"findings")}><span class="k">!</span>Open findings<span class="cnt ${nf?"":"done"}">${nf}</span></a>`;
+  const np=probs().length;
+  if(!GUIDE) h+=`<a href="#findings" ${cur_a(cur,"findings")}><span class="k">!</span>Open findings${np?`<span class="cnt prob">${np} problem${np>1?"s":""}</span>`:`<span class="cnt ${nf?"":"done"}">${nf}</span>`}</a>`;
   if(!GUIDE&&FAB.length){const fd=fabDone(),ft=fabTotal();h+=`<a href="#fab" ${cur_a(cur,"fab")}><span class="k">✓</span>${esc(M.fabNav||"Before fabrication")}<span class="cnt ${fd===ft?"done":""}">${fd}/${ft}</span></a>`;}
   if(STG.length) h+=`<a href="#bringup" ${cur_a(cur,"bringup")}><span class="k">▸</span>${esc(M.bringupNav||"Bring-up plan")}<span></span></a>`;
+  if(TR.length){h+=`<h4>Trace the schematic</h4>`;TR.forEach((t,k)=>{const d=trDone(t),n=trStops(t).length,pr=trProb(t);
+    h+=`<a href="#t-${t.id}" ${cur===`t-${t.id}`?'aria-current="page"':""}><span class="k">${k+1}</span>${esc(t.title)}<span class="cnt ${pr?"prob":d===n?"done":""}">${pr?"! ":d===n?"✓ ":""}${d}/${n}</span></a>`;});}
   for(const g in grp){h+=`<h4>${esc(g)}</h4>`;grp[g].forEach(s=>{const d=secD(s),n=secN(s);
     h+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><span class="k">${s.id}</span>${esc(s.nav||s.title)}${GUIDE?"<span></span>":`<span class="cnt ${d===n?"done":""}">${d===n?"✓ ":""}${d}/${n}</span>`}</a>`;});}
   h+=`<h4>Reference</h4><a href="#about" ${cur_a(cur,"about")}><span class="k">i</span>About and licence<span></span></a>`;
@@ -595,6 +661,7 @@ function renderNav(cur){
   document.getElementById("nav").innerHTML=h;
   let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a>`;
   if(!GUIDE) m+=`<a href="#findings" ${cur_a(cur,"findings")}>Findings</a>`;
+  TR.forEach((t,k)=>m+=`<a href="#t-${t.id}" ${cur===`t-${t.id}`?'aria-current="page"':""}><b class="mono">${k+1}</b>${esc(t.title)}</a>`);
   if(!GUIDE&&FAB.length) m+=`<a href="#fab" ${cur_a(cur,"fab")}>Fabrication</a>`;
   SEC.forEach(s=>m+=`<a href="#${s.id}" ${cur_a(cur,s.id)}><b class="mono">${s.id}</b>${esc(s.nav||s.ic.split(" · ")[0])}</a>`);
   if(STG.length) m+=`<a href="#bringup" ${cur_a(cur,"bringup")}>${esc(M.bringupNav||"Bring-up")}</a>`;
@@ -638,12 +705,15 @@ function vOverview(){
    <p class="lead">${esc(M.overviewLead||"")}</p>
    ${M.tags?`<div class="meta">${M.tags.map(([l,u])=>u?`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`:`<span class="tag">${esc(l)}</span>`).join("")}</div>`:""}</div>
   <div class="stats">${stats}</div>
+  ${TR.length?`<div class="panel"><div class="ph"><h2>Trace the schematic</h2><span class="mono" style="font-size:12px;color:var(--mute)">one part at a time · Enter = correct · P = problem · ← →</span></div><div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Trace</th><th>Parts</th><th>Correct</th><th>Problems</th><th></th></tr></thead><tbody>${TR.map((t,k)=>{const P=trStops(t),d=trDone(t),pr=trProb(t),nx=P.findIndex(q=>!st.ok[sid_(q)]&&!st.prob[sid_(q)]);
+     return `<tr><td class="m">${k+1}</td><td><a href="#t-${t.id}"><b>${esc(t.title)}</b></a><div style="font-size:12px;color:var(--mute)">${esc(t.lead)}</div></td><td class="m">${P.length}</td><td class="m">${d} / ${P.length}</td><td class="m">${pr?`<span class="pill p-prob">${pr}</span>`:"—"}</td><td>${nx<0?'<span class="pill p-ok">DONE</span>':`<a class="btn ${d||pr?"":"primary"}" href="#t-${t.id}/${nx}">${d||pr?"Continue":"Start"} →</a>`}</td></tr>`;}).join("")}</tbody></table></div></div>`:""}
   ${(DESIGN.diagrams||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2>${legend(g.legend||[])}</div><div class="pb tree-wrap">${g.svg()}</div></div>`).join("")}
   ${(DESIGN.tables||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2></div><div class="scroll">${tbl(g.head,g.rows,g.mono)}</div></div>`).join("")}
   <div class="panel"><div class="ph"><h2>Sections</h2></div><div class="scroll"><table class="tbl"><thead><tr>${(GUIDE?["Section","Parts","What it does"]:["Section","Parts","Status","Schematic","Layout",""]).map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 function vSection(s){
+  VIEWIMGS=s.img;
   const i=SEC.indexOf(s),prev=SEC[i-1],next=SEC[i+1];
   const imgTabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===0}">${esc(m[1])}</button>`).join("")}</div>`:"";
   const where=s.sheet?`${esc(s.sheet)} · ${esc(s.grid)}`:`${esc(M.sheet||"Sheet")} · grid ${esc(s.grid)}`;
@@ -655,13 +725,14 @@ function vSection(s){
     <div class="cell c-job txt"><em>Job</em>${esc(x[2])}</div>
     <div class="cell txt"><em>${esc(rh)}</em>${esc(x[3])}</div>
     <div class="cell txt"><em>${oh}</em>${esc(x[4])}</div></div>`).join(""):s.items.map((x,k)=>{const id=iid(s,k),on=!!st.ok[id],nt=st.note[id]||"";
-   return `<div class="row ${on?"done":""}" data-id="${id}">
+   const pr=!!st.prob[id];
+   return `<div class="row ${on?"done":""} ${pr?"prob":""}" data-id="${id}">
     <input class="cb" type="checkbox" id="cb-${id}" ${on?"checked":""} aria-label="Verified: ${esc(x[0])}">
     <div class="cell part txt"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>
     <div class="cell c-job txt"><em>Job</em>${esc(x[2])}</div>
     <div class="cell txt"><em>${esc(rh)}</em>${esc(x[3])}</div>
     <div class="cell txt"><em>Ours</em>${esc(x[4])}</div>
-    <div class="st">${pill(x[5])}</div>
+    <div class="st">${pr?ppill:pill(x[5])}</div>
     <button type="button" class="nbtn nb ${nt?"has":""}" data-note="${id}" aria-label="Note for ${esc(x[0])}" title="Add a note">✎</button>
     ${nt?`<div class="noteedit"><textarea id="nt-${id}" data-nt="${id}" placeholder="Note">${esc(nt)}</textarea></div>`:""}
    </div>`;}).join("");
@@ -695,6 +766,9 @@ function vSection(s){
   <div class="pager">${prev?`<a href="#${prev.id}"><span>← Previous</span>${prev.id} · ${esc(prev.title)}</a>`:`<a href="#overview"><span>← Back</span>Overview</a>`}${next?`<a class="next" href="#${next.id}"><span>Next →</span>${next.id} · ${esc(next.title)}</a>`:`<a class="next" href="${after[0]}"><span>Next →</span>${after[1]}</a>`}</div>`;
 }
 
+function probBlock(){const L=probs();if(!L.length) return "";
+  return `<div class="panel probs"><div class="ph"><h2>Problems found</h2><span class="mono" style="font-size:12px;color:var(--mute)">${L.length}</span></div><div class="scroll"><table class="tbl"><thead><tr><th>Sec.</th><th>Part</th><th>Ours</th><th>Note</th></tr></thead><tbody>
+   ${L.map(([s,x,i])=>`<tr><td class="m"><a href="#${s.id}">${s.id}</a></td><td><b class="mono" style="font-size:12.5px">${esc(x[0])}</b><div class="mono" style="font-size:11.5px;color:var(--mute)">${esc(x[1])}</div></td><td>${esc(x[4])}</td><td>${esc(st.note[iid(s,i)]||"—")}</td></tr>`).join("")}</tbody></table></div></div>`;}
 function vFindings(){
   const f=findings();
   const grpd=k=>f.filter(([,x])=>x[5]===k);
@@ -705,9 +779,44 @@ function vFindings(){
      </tbody></table></div>${p?`<div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">${p}</div>`:""}</div>`;};
   const fixed=SEC.reduce((a,s)=>a+s.items.filter((x,k)=>x[5]!=="ok"&&st.ok[iid(s,k)]).length,0);
   return `<div class="head"><div class="crumb">Review</div><h1>Open findings</h1><p class="lead">${esc(M.findingsLead||"Every item that is not a plain match with its datasheet and is not ticked yet. Tick it in its section once it is fixed or confirmed, and it drops off this list.")}</p>${fixed?`<div class="meta"><span class="tag">${fixed} already ticked off</span></div>`:""}</div>
-   ${block("chk","To check or fix","")}${block("dec","Trade-offs to confirm","")}${f.length?"":`<div class="panel pb">No open findings.</div>`}`;
+   ${probBlock()}${block("chk","To check or fix","")}${block("dec","Trade-offs to confirm","")}${f.length||probs().length?"":`<div class="panel pb">No open findings.</div>`}`;
 }
 
+function vTrace(t,i){
+  const P=trStops(t);i=Math.max(0,Math.min(i||0,P.length-1));
+  const p=P[i],s=p.s,x=s.items[p.k],id=sid_(p),ti=TR.indexOf(t);
+  const on=!!st.ok[id],pr=!!st.prob[id],nt=st.note[id]||"",d=trDone(t),np=trProb(t);
+  VIEWIMGS=s.img;const k0=Math.min(p.img,Math.max(0,s.img.length-1));
+  const rh=s.ruleHead||"Datasheet asks for";
+  const chips=P.map((q,j)=>{const qi=sid_(q);return `${j&&q.gi!==P[j-1].gi?'<i class="tsep"></i>':""}<a class="tchip ${st.prob[qi]?"prob":st.ok[qi]?"ok":""} ${j===i?"cur":""}" href="#t-${t.id}/${j}" title="${esc(q.s.id+" · "+q.s.items[q.k][0])}" aria-label="Part ${j+1}: ${esc(q.s.items[q.k][0])}"></a>`;}).join("");
+  const ctx=P.map((q,j)=>[q,j]).filter(([q])=>q.gi===p.gi).map(([q,j])=>{const qi=sid_(q);return `<a class="tctx-row ${j===i?"cur":""}" href="#t-${t.id}/${j}"><span class="tdot ${st.prob[qi]?"prob":st.ok[qi]?"ok":""}"></span><b class="mono">${esc(q.s.items[q.k][0])}</b><span class="mono">${esc(q.s.items[q.k][1])}</span></a>`;}).join("");
+  const nt2=TR[ti+1];
+  const nextHref=i<P.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:"#findings";
+  const nextLbl=i<P.length-1?"Next part →":nt2?`Next trace: ${esc(nt2.title)} →`:"Open findings →";
+  const tabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===k0}">${esc(m[1])}</button>`).join("")}</div>`:"";
+  const viewer=s.img.length?`<div class="panel vpanel tview" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${s.sheet?esc(s.sheet):esc(M.sheet||"")} · ${esc(s.grid)}</span><div class="sp">${tabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Expand to the full window (F)">Expand ⤢</button><a class="btn" id="full" href="${s.img[k0][0]}" target="_blank" rel="noopener">Full size ↗</a></div></div>
+    <div class="viewer" id="viewer"><img id="vimg" src="${s.img[k0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F to expand</span></div></div>`:`<div class="panel pb">No schematic crop for this section.</div>`;
+  return `<div class="head thead"><div class="crumb">Trace ${ti+1} of ${TR.length}</div><h1>${esc(t.title)}</h1><p class="lead">${esc(t.lead)}</p></div>
+  <div class="panel tprog"><div class="tprog-top"><span><b>${d}</b> of ${P.length} correct${np?` · <b class="tp">${np}</b> problem${np>1?"s":""}`:""}</span><span class="mono">Part ${i+1} of ${P.length}</span></div><div class="tchips">${chips}</div></div>
+  <div class="tnet"><span class="k">${s.id}</span><span class="tnet-path">${esc(p.net)}</span><a href="#${s.id}">Section ${s.id}: ${esc(s.title)} →</a></div>
+  <div class="tgrid">${viewer}
+   <div class="panel tcard ${on?"ok":""} ${pr?"prob":""}">
+    <div class="tpart"><div><b class="mono">${esc(x[0])}</b><span class="mono">${esc(x[1])}</span></div>${pr?ppill:on?'<span class="pill p-ok">CORRECT</span>':pill(x[5])}</div>
+    <dl class="tdl"><dt>Job</dt><dd>${esc(x[2])}</dd><dt>${esc(rh)}</dt><dd>${esc(x[3])}</dd><dt>Ours</dt><dd>${esc(x[4])}</dd></dl>
+    <div class="tact"><button type="button" class="btn tbtn tok ${on?"on":""}" data-t="ok" aria-pressed="${on}">✓ Correct <kbd>Enter</kbd></button><button type="button" class="btn tbtn tpb ${pr?"on":""}" data-t="prob" aria-pressed="${pr}">! Problem <kbd>P</kbd></button></div>
+    <textarea id="tnote" data-nt="${id}" placeholder="${pr?"What is wrong, and what to change":"Note (optional)"}">${esc(nt)}</textarea>
+    <div class="tnav"><a class="btn" href="#t-${t.id}/${Math.max(0,i-1)}" ${i?"":'aria-disabled="true" tabindex="-1"'}>← Previous</a><a class="btn primary" id="tnext" href="${nextHref}">${nextLbl}</a></div>
+    <div class="tctx"><div class="tctx-h">In this step</div>${ctx}</div>
+   </div></div>`;
+}
+function tAct(kind,key){
+  const m=(location.hash||"").match(/^#t-([\w-]+)(?:\/(\d+))?$/);if(!m) return;
+  const t=TR.find(q=>q.id===m[1]),P=trStops(t),i=Math.min(+(m[2]||0),P.length-1),id=sid_(P[i]);
+  if(kind==="ok"){if(st.ok[id]&&!st.prob[id]){if(key){location.hash=document.getElementById("tnext").getAttribute("href");return;}delete st.ok[id];save();route();return;}st.ok[id]=1;delete st.prob[id];save();
+    if(trDone(t)===P.length) toast(`${t.title}: every part correct`);
+    location.hash=document.getElementById("tnext").getAttribute("href");}
+  else{if(st.prob[id]){delete st.prob[id];save();route();return;}st.prob[id]=1;delete st.ok[id];save();route();const n=document.getElementById("tnote");if(n){n.focus();}}
+}
 function vFab(){
   return `<div class="head"><div class="crumb">Board-wide</div><h1>${esc(M.fabNav||"Before fabrication")}</h1><p class="lead">${esc(M.fabLead||"Checks that cover the whole board rather than one section. Work through them after routing, once every section is done.")}</p></div>
   ${FAB.map((g,k)=>`<div class="panel checks lay"><div class="ph"><h2>${esc(g.grp)}</h2><span class="mono" style="font-size:12px;color:var(--mute)">${g.items.filter((_,i)=>st.lay[fid(k,i)]).length} of ${g.items.length} checked</span></div>
@@ -733,7 +842,7 @@ function vAbout(){
    <div>Each section shows the schematic crop, then one row per part or pin: what the part does, what its datasheet recommends, and what this board has.</div>
    ${GUIDE?`<div>“Good to know” boxes point out where the board differs from a datasheet's suggestion or needs care when you build or modify one.</div>`
    :`<div>${pill("ok")} matches the datasheet · ${pill("chk")} something to confirm or fix · ${pill("dec")} a deliberate trade-off to confirm.</div>
-   <div>Tick each part once you have checked the schematic, then each layout check once the board is routed. A section turns green when both lists are done.</div>
+   ${TR.length?`<div><b>Trace the schematic</b> walks through the parts one at a time, following the power and then each sensor. Enter marks a part correct, P flags a problem and opens a note, ← and → move between parts. A trace turns green when every part in it is correct.</div>`:""}<div>Tick each part once you have checked the schematic, then each layout check once the board is routed. A section turns green when both lists are done.</div>
    <div>Ticks and notes stay in this browser. Use <b>Export progress</b> to save them as a file (for example in the project repo) and <b>Import</b> to load them on another computer.</div>`}</div></div>
   <div class="panel"><div class="ph"><h2>Datasheets</h2><span class="mono" style="font-size:12px;color:var(--mute)">${dsRows.length} linked</span></div><div class="scroll">${tbl(["Document","Publisher site","Sections"],dsRows,[2])}</div>
    <div class="pb" style="border-top:1px solid var(--line);color:var(--mute);font-size:12.5px">Datasheets and application notes are linked at their publishers' sites and are not redistributed here. They remain © their manufacturers and are subject to their terms. Values quoted on these pages are short extracts.</div></div>
@@ -763,7 +872,7 @@ function initViewer(){
   v.addEventListener("pointerup",end);v.addEventListener("pointercancel",end);
   v.addEventListener("dblclick",e=>{const r=v.getBoundingClientRect();zoom(2,e.clientX-r.left,e.clientY-r.top);});
   document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const z=+b.dataset.z;z===0?doFit():zoom(z>0?1.4:1/1.4);});
-  document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{const sec=SEC.find(q=>q.id===cur);const m=sec.img[+b.dataset.img];img.src=m[0];document.getElementById("full").href=m[0];
+  document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{const m=VIEWIMGS[+b.dataset.img];img.src=m[0];document.getElementById("full").href=m[0];
     document.querySelectorAll("[data-img]").forEach(o=>o.setAttribute("aria-pressed",o===b));});
   window.onresize=doFit;
 }
@@ -786,14 +895,21 @@ function peek(id,g){
    <div class="pk-body"><p class="lead" style="font-size:13.5px">${esc(s.lead)}</p>
    <div class="meta"><span class="tag"><span class="mono">${esc(s.ic)}</span></span>${s.ds.map(x=>`<a class="tag" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>
    ${s.img.length?`<a class="pk-img" href="#${s.id}" title="Open the full section"><img src="${s.img[0][0]}" alt="${esc(s.title)} schematic"></a>`:""}
-   <div class="pk-list">${s.items.map((x,k)=>`<div class="pk-row"><div><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span><div class="pk-ours">${esc(x[GUIDE?2:4])}</div></div>${GUIDE?"":st.ok[iid(s,k)]?'<span class="pill p-ok">✓</span>':pill(x[5])}</div>`).join("")}</div></div>
+   <div class="pk-list">${s.items.map((x,k)=>`<div class="pk-row"><div><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span><div class="pk-ours">${esc(x[GUIDE?2:4])}</div></div>${GUIDE?"":st.prob[iid(s,k)]?ppill:st.ok[iid(s,k)]?'<span class="pill p-ok">✓</span>':pill(x[5])}</div>`).join("")}</div></div>
    <div class="pk-foot"><span class="mono">${GUIDE?`${s.items.length} parts`:`${secD(s)} / ${secN(s)} checked`}</span><a class="btn primary" href="#${s.id}">Open section ${s.id} →</a></div>`;
   p.hidden=false; document.body.classList.add("peeking");
   document.getElementById("pk-x").onclick=closePeek;
   if(g&&g.focus) g.focus({preventScroll:true});
 }
 function closePeek(){const p=document.getElementById("peek");if(p.hidden) return;p.hidden=true;document.body.classList.remove("peeking");document.querySelectorAll("svg.tree .node.sel").forEach(n=>n.classList.remove("sel"));}
-document.addEventListener("keydown",e=>{if(e.key==="Escape") closePeek(); if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
+document.addEventListener("keydown",e=>{
+  if(cur.startsWith("t-")&&!(e.target.closest&&e.target.closest("textarea,input,button,a"))&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+    if(e.key==="Enter"){e.preventDefault();tAct("ok",1);return;}
+    if(e.key==="p"||e.key==="P"){e.preventDefault();tAct("prob");return;}
+    if(e.key==="ArrowRight"){e.preventDefault();location.hash=document.getElementById("tnext").getAttribute("href");return;}
+    if(e.key==="ArrowLeft"){e.preventDefault();const a=document.querySelector(".tnav a");if(a&&!a.hasAttribute("aria-disabled")) location.hash=a.getAttribute("href");return;}
+  }
+  if(e.key==="Escape"){if(e.target.id==="tnote"){e.target.blur();return;} closePeek();} if(document.getElementById("vpanel")&&initViewer.key) initViewer.key(e);});
 
 let cur="overview";
 const VIEWS={overview:vOverview,about:vAbout};
@@ -803,19 +919,20 @@ if(STG.length) VIEWS.bringup=vBringup;
 function route(){
   const h=(location.hash||"#overview").slice(1);
   const sec=SEC.find(s=>s.id===h);
-  cur=sec?h:(VIEWS[h]?h:"overview");
+  const tm=h.match(/^t-([\w-]+)(?:\/(\d+))?$/),tr=tm&&TR.find(t=>t.id===tm[1]);
+  cur=sec?h:tr?`t-${tr.id}`:(VIEWS[h]?h:"overview");
   closePeek(); document.body.classList.remove("vmax"); window.onresize=null;
-  document.getElementById("view").innerHTML=sec?vSection(sec):VIEWS[cur]();
-  document.title=sec?`${sec.id} · ${sec.title} — ${M.docTitle}`:M.docTitle;
+  document.getElementById("view").innerHTML=sec?vSection(sec):tr?vTrace(tr,+(tm[2]||0)):VIEWS[cur]();
+  document.title=sec?`${sec.id} · ${sec.title} — ${M.docTitle}`:tr?`${TR.indexOf(tr)+1} · ${tr.title} — ${M.docTitle}`:M.docTitle;
   renderNav(cur);
-  if(sec) initViewer(); else document.querySelectorAll("svg.tree").forEach(fitSvg);
+  if(sec||tr) initViewer(); else document.querySelectorAll("svg.tree").forEach(fitSvg);
   document.querySelectorAll("[data-go]").forEach(g=>{const go=()=>g.closest("svg.tree")&&!sec?peek(g.dataset.go,g):(location.hash=g.dataset.go);g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
   window.scrollTo(0,0);
 }
 const VIEW=document.getElementById("view");
 VIEW.addEventListener("change",e=>{
   const t=e.target;
-  if(t.classList.contains("cb")&&!t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked) st.ok[id]=1; else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
+  if(t.classList.contains("cb")&&!t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked){st.ok[id]=1;if(st.prob[id]){delete st.prob[id];save();route();return;}} else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
     const sec=SEC.find(s=>s.id===cur);const c=document.getElementById("sec-cnt");if(c&&sec)c.textContent=`${doneIn(sec)} of ${sec.items.length} verified`;
     if(sec&&t.checked&&secD(sec)===secN(sec)){route();toast(`Section ${sec.id} complete`);}}
   if(t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.lid;if(t.checked) st.lay[id]=1; else delete st.lay[id];row.classList.toggle("done",t.checked);save();
@@ -827,6 +944,7 @@ VIEW.addEventListener("input",e=>{
   if(t.dataset.nt){const v=t.value.trim();if(v) st.note[t.dataset.nt]=t.value; else delete st.note[t.dataset.nt];save();}
 });
 VIEW.addEventListener("click",e=>{
+  const tb=e.target.closest("[data-t]");if(tb){tAct(tb.dataset.t);return;}
   const b=e.target.closest("[data-note]");
   if(b){const row=b.closest(".row");let ed=row.querySelector(".noteedit");if(!ed){ed=document.createElement("div");ed.className="noteedit";ed.innerHTML=`<textarea data-nt="${b.dataset.note}" placeholder="Note"></textarea>`;row.appendChild(ed);}ed.querySelector("textarea").focus();return;}
   if(e.target.id==="all"){const sec=SEC.find(s=>s.id===cur);sec.items.forEach((x,k)=>{if(x[5]==="ok") st.ok[iid(sec,k)]=1;});save();route();toast("OK items marked verified");}
@@ -834,6 +952,8 @@ VIEW.addEventListener("click",e=>{
 function summary(){
   let o=`# ${M.summaryTitle||M.docTitle} — summary\n\n`;
   const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=`Schematic: ${d} of ${t} items verified.\nLayout: ${layAll()} of ${layTotal()} checks ticked.\nSections complete: ${SEC.filter(s=>secD(s)===secN(s)).map(s=>s.id).join(" ")||"none"}\n`;
+  const pl=probs();if(pl.length){o+=`\n## Problems found\n`;pl.forEach(([s,x,k])=>o+=`- ${s.id} ${x[0]} (${x[1]}): ${st.note[iid(s,k)]||x[4]}\n`);}
+  if(TR.length){o+=`\n## Traces\n`;TR.forEach((t,k)=>o+=`- ${k+1}. ${t.title}: ${trDone(t)} of ${trStops(t).length} correct${trProb(t)?`, ${trProb(t)} problem(s)`:""}\n`);}
   o+=`\n## Open findings\n`;findings().forEach(([s,x])=>o+=`- ${s.id} ${x[0]} (${pillTxt[x[5]]}): ${x[4]}\n`);
   const lo=[];SEC.forEach(s=>LAY(s).forEach((x,k)=>{if(!st.lay[lid(s,k)]) lo.push(`- ${s.id} ${x[0]}`);}));FAB.forEach((g,k)=>g.items.forEach((x,i)=>{if(!st.lay[fid(k,i)]) lo.push(`- ${g.grp}: ${x[0]}`);}));
   if(lo.length) o+=`\n## Layout checks still open\n${lo.join("\n")}\n`;
