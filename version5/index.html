@@ -886,8 +886,8 @@ function vBlock(t,i){
   const P=trStops(t),d=trDone(t),np=trProb(t),ti=TR.filter(q=>q.group===t.group).indexOf(t);
   const tg=TR.filter(q=>(q.group||"")===(t.group||"")),nt2=TR[TR.indexOf(t)+1];
   const nextHref=i<B.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:"#overview";
-  const nextLbl=i<B.length-1?`Next: ${esc(B[i+1].title.split(" · ")[0])} →`:nt2?`Next trace: ${esc(nt2.title)} →`:"Back to overview →";
-  const chips=B.map((q,j)=>`<a class="bchip ${bState(t,q)} ${j===i?"cur":""}" href="#t-${t.id}/${j}" title="${esc(q.title)}">${esc(q.title.split(" · ")[0])}</a>`).join('<span class="barr">→</span>');
+  const nextLbl=i<B.length-1?`Next: ${esc(B[i+1].chip||B[i+1].title.split(" · ")[0])} →`:nt2?`Next trace: ${esc(nt2.title)} →`:"Back to overview →";
+  const chips=B.map((q,j)=>`<a class="bchip ${bState(t,q)} ${j===i?"cur":""}" href="#t-${t.id}/${j}" title="${esc(q.title)}">${esc(q.chip||q.title.split(" · ")[0])}</a>`).join('<span class="barr">→</span>');
   /* sheet: the IC outlined, its supporting parts shaded */
   let viewer=`<div class="panel pb">No sheet data for this part.</div>`;
   if(HAS_SHEETS){const cur=b.refs.filter(r=>PARTS[r]);if(cur.length){const sh=PARTS[cur[0]][0],sup=new Set();
@@ -958,7 +958,8 @@ function sheetPanel(sheet,curRefs,secRefs,mark,lbl,bar,secName,def){
   let g="";secRefs.forEach(r=>{if(!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-sec"+(mark[r]?" hl-"+mark[r]:"")));});
   Object.keys(mark).forEach(r=>{if(!secRefs.has(r)&&!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-"+mark[r]));});
   rp.refs.forEach(r=>boxesOf(r).forEach(b=>g+=rect(b,"hl-cur")));
-  const cur=unionOf(rp.refs),sec=unionOf([...secRefs,...rp.refs]);
+  let cur=unionOf(rp.refs);const sec=unionOf([...secRefs,...rp.refs]);
+  if(rp.refs.length>1&&(cur[2]-cur[0]>160||cur[3]-cur[1]>100)) cur=unionOf([rp.refs[0]]);  /* parts far apart: open on the first */
   return `<div class="panel vpanel tview ${secName==="IC and its parts"?"wide":""}" id="vpanel" data-def="${def||"cur"}" data-sheet="${rp.sheet}" data-cur="${cur.join(",")}" data-sec="${(sec||cur).join(",")}">
    <div class="ph"><h2>${esc(S.title)}</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">sheet ${rp.sheet+1} of ${SHEETS.length} · ${esc(lbl)}</span>
    <div class="sp"><div class="seg" role="group" aria-label="Zoom to"><button type="button" data-fit="cur" aria-pressed="true">Part</button><button type="button" data-fit="sec" aria-pressed="false">${esc(secName||"Section")}</button><button type="button" data-fit="all" aria-pressed="false">Whole sheet</button></div>
