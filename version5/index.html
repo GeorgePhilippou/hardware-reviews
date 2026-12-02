@@ -321,6 +321,33 @@ body.vmax{overflow:hidden}
 .tmax-i{margin-left:auto;font-size:12px;color:var(--mute)}
 .tmax .btn{height:32px;font-size:13px}
 .tmax-note{flex:1 1 100%;height:34px;padding:0 10px;border:1px solid var(--bad);border-radius:6px;background:var(--sunken);color:var(--ink);font:inherit;font-size:13px}
+/* IC-by-IC trace (block mode) */
+.bchips{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.bchip{font-family:var(--f-mono);font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:5px;border:1px solid var(--line2);background:var(--sunken);color:var(--ink2);text-decoration:none}
+.bchip.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.bchip.part{border-color:var(--ok);color:var(--ink)}
+.bchip.prob{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.bchip.cur{outline:2px solid var(--accent);outline-offset:1px}
+.barr{color:var(--mute);font-size:12px}
+.bcard{max-height:calc(100vh - 24px);overflow:auto}
+.bcard .tpart b{font-size:16px;font-family:var(--f-ui)}
+.bwhat{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+.bds{display:flex;flex-wrap:wrap;gap:6px}
+.bds .tag{font-size:11.5px}
+.bparts{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px}
+.brow{display:grid;grid-template-columns:22px 1fr 26px;gap:8px;align-items:start;padding:7px 6px;border-radius:6px}
+.brow:hover{background:var(--sunken)}
+.brow .cb{margin-top:2px}
+.brow-t b{font-size:12.5px;font-weight:600}
+.brow-t span.mono{font-size:11.5px;color:var(--mute)}
+.bwhy{font-size:12.5px;line-height:1.5;color:var(--ink2);margin-top:2px}
+.brow.ok .bwhy,.brow.ok .brow-t>div:first-child{opacity:.6}
+.brow.prob{box-shadow:inset 3px 0 0 var(--bad);background:var(--bad-bg)}
+.brp{width:24px;height:24px;border-radius:5px;border:1px solid var(--line2);background:var(--surface);color:var(--mute);font-weight:700;font-size:12px;cursor:pointer}
+.brp:hover{border-color:var(--bad);color:var(--bad)}
+.brp.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.tgrid:has(.bcard){grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
+@media (max-width:980px){.tgrid:has(.bcard){grid-template-columns:minmax(0,1fr)}.bcard{max-height:none}}
 </style>
 <body>
 <div class="app">
@@ -631,11 +658,24 @@ const layTotal=()=>SEC.reduce((a,s)=>a+LAY(s).length,0)+fabTotal();
 const layAll=()=>SEC.reduce((a,s)=>a+layDone(s),0)+fabDone();
 const secN=s=>s.items.length+LAY(s).length, secD=s=>doneIn(s)+layDone(s);
 /* traces: ordered walks through the parts, following power and signals */
-const trStops=t=>{const o=[];t.steps.forEach((g,gi)=>{const s=SEC.find(q=>q.id===g[0]);const ix=g[1]==="all"?s.items.map((_,i)=>i):g[1];ix.forEach(k=>o.push({s,k,gi,net:g[2],img:g[3]||0}));});return o;};
+/* Two kinds of trace: "steps" walk one checklist row at a time; "stops" walk one IC (block) at a time,
+   each with an explanation, datasheet links and the rows of its supporting parts. */
+const isB=t=>!!t.stops;
+const bRows=b=>b.rows.map(([sid,k,why])=>{const s=SEC.find(q=>q.id===sid);return {s,k,x:s.items[k],why,id:iid(s,k)};});
+const bid=(t,b)=>`B:${t.id}/${b.id}`;
+const nStops=t=>isB(t)?t.stops.length:trStops(t).length;
+const trStops=t=>{if(isB(t)){const o=[];t.stops.forEach((b,gi)=>bRows(b).forEach(r=>o.push({s:r.s,k:r.k,gi,net:b.net||"",img:0})));return o;}
+  const o=[];t.steps.forEach((g,gi)=>{const s=SEC.find(q=>q.id===g[0]);const ix=g[1]==="all"?s.items.map((_,i)=>i):g[1];ix.forEach(k=>o.push({s,k,gi,net:g[2],img:g[3]||0}));});return o;};
 const sid_=p=>iid(p.s,p.k);
 const trDone=t=>trStops(t).filter(p=>st.ok[sid_(p)]).length;
-const trProb=t=>trStops(t).filter(p=>st.prob[sid_(p)]).length;
+const trProb=t=>trStops(t).filter(p=>st.prob[sid_(p)]).length+(isB(t)?t.stops.filter(b=>st.prob[bid(t,b)]).length:0);
+const bState=(t,b)=>{const R=bRows(b),n=R.filter(r=>st.ok[r.id]).length;return st.prob[bid(t,b)]||R.some(r=>st.prob[r.id])?"prob":n===R.length?"ok":n?"part":"";};
+const nextStop=t=>{if(isB(t)) return t.stops.findIndex(b=>bState(t,b)!=="ok");const P=trStops(t);return P.findIndex(q=>!st.ok[sid_(q)]&&!st.prob[sid_(q)]);};
+const TRMODE=M.navMode==="traces";
+const GROUPS=[...new Set(TR.map(t=>t.group||"Trace the schematic"))];
 const probs=()=>{const f=[];SEC.forEach(s=>s.items.forEach((x,k)=>{if(st.prob[iid(s,k)]) f.push([s,x,k]);}));return f;};
+/* problems flagged on a whole IC: [trace, block] */
+const bprobs=()=>{const f=[];TR.forEach(t=>isB(t)&&t.stops.forEach(b=>{if(st.prob[bid(t,b)]) f.push([t,b]);}));return f;};
 const ppill='<span class="pill p-prob">PROBLEM</span>';
 /* whole-sheet data (sheets.js from skill/scripts/sheet_map.py): find the parts a row names */
 const HAS_SHEETS=typeof SHEETS!=="undefined"&&typeof PARTS!=="undefined";
@@ -663,12 +703,14 @@ function shell(){
   document.getElementById("brand").innerHTML=`<small>${esc(M.kicker)}</small><b>${esc(M.title)}</b><span>${esc(M.sub)}</span>`;
   const a=M.author||{};
   if(GUIDE){document.getElementById("prog").hidden=true;document.getElementById("tools").hidden=true;document.body.classList.add("guide");}
-  else if(!layTotal()) document.getElementById("pg-lrow").hidden=true;
+  else if(!layTotal()||TRMODE){document.getElementById("pg-lrow").hidden=true;document.getElementById("pg-lbarw").hidden=true;}
+  if(TRMODE) document.querySelector("#prog .row span").textContent="Parts checked";
   document.getElementById("credit").innerHTML=`${GUIDE?"Guide":"Review"} by ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}<br><a href="#about">About, licence and datasheets</a>`;
   document.getElementById("pagefoot").innerHTML=`<span>© ${esc(M.year||"")} ${esc(a.name||"")}${a.org?` · ${esc(a.org)}`:""}</span><span>${GUIDE?"Guide":"Review"} page: <a href="#about">${esc((M.licence||{}).name||"")} licence</a> · Datasheets remain the property of their manufacturers and are linked, not copied.</span>`;
 }
 
 function renderNav(cur){
+  if(TRMODE) return renderTraceNav(cur);
   const grp={};SEC.forEach(s=>(grp[s.grp]=grp[s.grp]||[]).push(s));
   const nf=findings().length;
   let h=`<h4>${GUIDE?"Guide":"Review"}</h4>
@@ -700,6 +742,36 @@ function renderNav(cur){
   const c=document.querySelector('#mobnav [aria-current="page"]'); if(c) c.scrollIntoView({block:"nearest",inline:"center"});
 }
 
+/* Navigation for a board walked by traces: Overview, then one group per area (Power, Sensors, ...). */
+function renderTraceNav(cur){
+  const np=probs().length+bprobs().length;
+  let h=`<h4>Review</h4><a href="#overview" ${cur_a(cur,"overview")}><span class="k">◎</span>Overview${np?`<span class="cnt prob">${np} problem${np>1?"s":""}</span>`:"<span></span>"}</a>`;
+  let m=`<a href="#overview" ${cur_a(cur,"overview")}>Overview</a>`;
+  GROUPS.forEach(g=>{h+=`<h4>${esc(g)}</h4>`;TR.filter(t=>(t.group||"Trace the schematic")===g).forEach((t,k)=>{const d=trDone(t),n=trStops(t).length,pr=trProb(t);
+    h+=`<a href="#t-${t.id}" ${cur===`t-${t.id}`?'aria-current="page"':""}><span class="k">${k+1}</span>${esc(t.title)}<span class="cnt ${pr?"prob":d===n?"done":""}">${pr?"! ":d===n?"✓ ":""}${d}/${n}</span></a>`;
+    m+=`<a href="#t-${t.id}" ${cur===`t-${t.id}`?'aria-current="page"':""}>${esc(t.title)}</a>`;});});
+  h+=`<h4>Reference</h4><a href="#about" ${cur_a(cur,"about")}><span class="k">i</span>About and licence<span></span></a>`;
+  if(FAM.length>1){h+=`<h4>Other boards</h4>`;FAM.filter(f=>f.key!==FSELF).forEach(f=>h+=`<a href="${f.url}" target="_blank" rel="noopener"><span class="k">↗</span>${esc(f.name)}<span></span></a>`);}
+  document.getElementById("nav").innerHTML=h;document.getElementById("mobnav").innerHTML=m;
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
+  document.getElementById("pg-n").textContent=`${d} / ${t}`;document.getElementById("pg-bar").style.width=(100*d/t)+"%";
+  const c=document.querySelector('#mobnav [aria-current="page"]'); if(c) c.scrollIntoView({block:"nearest",inline:"center"});
+}
+function vTraceOverview(){
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0),done=TR.filter(q=>trDone(q)===trStops(q).length).length;
+  const pl=probs(),bl=bprobs(),np=pl.length+bl.length;
+  const prob=np?`<div class="panel probs"><div class="ph"><h2>Problems found</h2><span class="mono" style="font-size:12px;color:var(--mute)">${np}</span></div><div class="scroll"><table class="tbl"><thead><tr><th>Where</th><th>Part</th><th>Note</th></tr></thead><tbody>
+   ${bl.map(([q,b])=>`<tr><td><a href="#t-${q.id}/${q.stops.indexOf(b)}">${esc(q.title)}</a></td><td><b>${esc(b.title)}</b></td><td>${esc(st.note[bid(q,b)]||"—")}</td></tr>`).join("")}
+   ${pl.map(([s,x,k])=>{const q=TR.find(z=>trStops(z).some(p=>p.s===s&&p.k===k));const j=q?(isB(q)?q.stops.findIndex(b=>b.rows.some(r=>r[0]===s.id&&r[1]===k)):trStops(q).findIndex(p=>p.s===s&&p.k===k)):0;
+     return `<tr><td>${q?`<a href="#t-${q.id}/${j}">${esc(q.title)}</a>`:esc(s.title)}</td><td><b class="mono" style="font-size:12.5px">${esc(x[0])}</b> <span class="mono" style="font-size:11.5px;color:var(--mute)">${esc(x[1])}</span></td><td>${esc(st.note[iid(s,k)]||x[4])}</td></tr>`;}).join("")}</tbody></table></div></div>`:"";
+  const grp=g=>{const L=TR.filter(q=>(q.group||"Trace the schematic")===g);return `<div class="panel"><div class="ph"><h2>${esc(g)}</h2><span class="mono" style="font-size:12px;color:var(--mute)">${L.reduce((a,q)=>a+trDone(q),0)} of ${L.reduce((a,q)=>a+trStops(q).length,0)} parts checked</span></div><div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Trace</th><th>${isB(L[0])?"ICs":"Parts"}</th><th>Checked</th><th></th></tr></thead><tbody>
+   ${L.map((q,k)=>{const P=trStops(q),dd=trDone(q),pr=trProb(q),nx=nextStop(q);return `<tr><td class="m">${k+1}</td><td><a href="#t-${q.id}"><b>${esc(q.title)}</b></a>${pr?` <span class="pill p-prob">${pr}</span>`:""}<div style="font-size:12px;color:var(--mute)">${esc(q.lead)}</div></td><td class="m">${nStops(q)}</td><td class="m">${dd} / ${P.length}</td><td>${nx<0?'<span class="pill p-ok">DONE</span>':`<a class="btn ${dd||pr?"":"primary"}" href="#t-${q.id}/${nx}">${dd||pr?"Continue":"Start"} →</a>`}</td></tr>`;}).join("")}</tbody></table></div></div>`;};
+  return `<div class="head"><div class="crumb">Overview</div><h1>${esc(M.overviewHeading||M.title)}</h1><p class="lead">${esc(M.overviewLead||"")}</p>
+   ${M.tags?`<div class="meta">${M.tags.map(([l,u])=>u?`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`:`<span class="tag">${esc(l)}</span>`).join("")}</div>`:""}</div>
+  <div class="stats"><div class="panel stat"><span>Parts checked</span><b>${d}<small> / ${t}</small></b></div><div class="panel stat"><span>Traces complete</span><b>${done}<small> / ${TR.length}</small></b></div><div class="panel stat"><span>Problems</span><b ${np?'style="color:var(--bad)"':""}>${np}</b></div>${(()=>{const bl=TR.filter(isB).flatMap(q=>q.stops.map(b=>bState(q,b)));return bl.length?`<div class="panel stat"><span>ICs fully checked</span><b>${bl.filter(x=>x==="ok").length}<small> / ${bl.length}</small></b></div>`:"";})()}</div>
+  ${prob}${GROUPS.map(grp).join("")}
+  ${(DESIGN.diagrams||[]).map(g=>`<div class="panel"><div class="ph"><h2>${esc(g.title)}</h2>${legend(g.legend||[])}</div><div class="pb tree-wrap">${g.svg()}</div></div>`).join("")}`;
+}
 /* ---------- diagram helper (used by design diagrams) ---------- */
 function node(id,x,y,w,t1,t2,sec){
   return `<g class="node" tabindex="0" role="link" data-go="${sec}" aria-label="${esc(t1)} – section ${sec}">
@@ -713,6 +785,7 @@ const tbl=(head,rows,mono=[])=>`<table class="tbl"><thead><tr>${head.map(h=>`<th
 
 /* ---------- views ---------- */
 function vOverview(){
+  if(TRMODE) return vTraceOverview();
   const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);
   const sname=s=>`<a href="#${s.id}"><span class="mono" style="color:var(--accent);margin-right:8px">${s.id}</span>${esc(s.title)}</a>`;
   const rows=GUIDE?SEC.map(s=>`<tr><td>${sname(s)}</td><td class="m">${esc(s.ic)}</td><td>${esc(s.lead)}</td></tr>`).join("")
@@ -807,7 +880,40 @@ function vFindings(){
    ${probBlock()}${block("chk","To check or fix","")}${block("dec","Trade-offs to confirm","")}${f.length||probs().length?"":`<div class="panel pb">No open findings.</div>`}`;
 }
 
+function vBlock(t,i){
+  const B=t.stops;i=Math.max(0,Math.min(i||0,B.length-1));
+  const b=B[i],R=bRows(b),bk=bid(t,b),pr=!!st.prob[bk],nt=st.note[bk]||"",nOk=R.filter(r=>st.ok[r.id]).length,allOk=nOk===R.length;
+  const P=trStops(t),d=trDone(t),np=trProb(t),ti=TR.filter(q=>q.group===t.group).indexOf(t);
+  const tg=TR.filter(q=>(q.group||"")===(t.group||"")),nt2=TR[TR.indexOf(t)+1];
+  const nextHref=i<B.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:"#overview";
+  const nextLbl=i<B.length-1?`Next: ${esc(B[i+1].title.split(" · ")[0])} →`:nt2?`Next trace: ${esc(nt2.title)} →`:"Back to overview →";
+  const chips=B.map((q,j)=>`<a class="bchip ${bState(t,q)} ${j===i?"cur":""}" href="#t-${t.id}/${j}" title="${esc(q.title)}">${esc(q.title.split(" · ")[0])}</a>`).join('<span class="barr">→</span>');
+  /* sheet: the IC outlined, its supporting parts shaded */
+  let viewer=`<div class="panel pb">No sheet data for this part.</div>`;
+  if(HAS_SHEETS){const cur=b.refs.filter(r=>PARTS[r]);if(cur.length){const sh=PARTS[cur[0]][0],sup=new Set();
+    R.forEach(r=>{const z=rowParts(r.s,r.x);if(z&&z.own&&z.sheet===sh) z.refs.forEach(q=>sup.add(q));});
+    viewer=sheetPanel(sh,cur.filter(r=>PARTS[r][0]===sh),sup,traceMarks(P,sh),cur.join(" · ")+(sup.size?` + ${sup.size} parts`:""),
+      `<div class="tmax"><span class="tmax-part"><b>${esc(b.title)}</b> <span class="mono">${nOk}/${R.length} parts</span> ${pr?ppill:allOk?'<span class="pill p-ok">CORRECT</span>':""}</span><span class="tmax-i mono">${i+1} / ${B.length}</span>
+       <a class="btn" href="#t-${t.id}/${Math.max(0,i-1)}" aria-label="Previous">←</a><button type="button" class="btn tok ${allOk?"on":""}" data-t="ok">✓ All correct</button><button type="button" class="btn tpb ${pr?"on":""}" data-t="prob">! Problem</button><a class="btn primary" href="${nextHref}" aria-label="Next">→</a>${pr?`<input class="tmax-note" data-nt="${bk}" value="${esc(nt)}" placeholder="What is wrong, and what to change">`:""}</div>`,"IC and its parts","cur");}}
+  const rows=R.map(r=>{const on=!!st.ok[r.id],rp=!!st.prob[r.id];return `<div class="brow ${on?"ok":""} ${rp?"prob":""}"><input type="checkbox" class="cb bcb" data-id="${r.id}" ${on?"checked":""} aria-label="Checked: ${esc(r.x[0])}">
+     <div class="brow-t"><div><b class="mono">${esc(r.x[0])}</b> <span class="mono">${esc(r.x[1])}</span>${r.x[5]!=="ok"&&!rp?" "+pill(r.x[5]):""}${rp?" "+ppill:""}</div><div class="bwhy">${esc(r.why||r.x[2])}</div></div>
+     <button type="button" class="brp ${rp?"on":""}" data-rp="${r.id}" title="Flag a problem with this part" aria-label="Problem: ${esc(r.x[0])}">!</button></div>`;}).join("");
+  return `<div class="head thead"><div class="crumb">${esc(t.group||"Trace")} · ${ti+1} of ${tg.length}</div><h1>${esc(t.title)}</h1><p class="lead">${esc(t.lead)}</p></div>
+  <div class="panel tprog bprog"><div class="tprog-top"><span><b>${d}</b> of ${P.length} parts checked${np?` · <b class="tp">${np}</b> problem${np>1?"s":""}`:""}</span><span class="mono">${i+1} of ${B.length}</span></div><div class="bchips">${chips}</div></div>
+  ${b.net?`<div class="tnet"><span class="tnet-path">${esc(b.net)}</span></div>`:""}
+  <div class="tgrid">${viewer}
+   <div class="panel tcard bcard ${allOk?"ok":""} ${pr?"prob":""}">
+    <div class="tpart"><div><b>${esc(b.title)}</b></div>${pr?ppill:allOk?'<span class="pill p-ok">CORRECT</span>':`<span class="mono" style="font-size:12px;color:var(--mute)">${nOk}/${R.length}</span>`}</div>
+    <p class="bwhat">${esc(b.what)}</p>
+    ${b.ds&&b.ds.length?`<div class="bds">${b.ds.map(([l,u])=>`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`:""}
+    <div class="bparts"><div class="tctx-h">Parts and values · tick each as you check it</div>${rows}</div>
+    <div class="tact"><button type="button" class="btn tbtn tok ${allOk?"on":""}" data-t="ok" aria-pressed="${allOk}">✓ All correct <kbd>Enter</kbd></button><button type="button" class="btn tbtn tpb ${pr?"on":""}" data-t="prob" aria-pressed="${pr}">! Problem <kbd>P</kbd></button></div>
+    <textarea id="tnote" data-nt="${bk}" placeholder="${pr?"What is wrong, and what to change":"Note (optional)"}">${esc(nt)}</textarea>
+    <div class="tnav"><a class="btn" href="#t-${t.id}/${Math.max(0,i-1)}" ${i?"":'aria-disabled="true" tabindex="-1"'}>← Previous</a><a class="btn primary" id="tnext" href="${nextHref}">${nextLbl}</a></div>
+   </div></div>`;
+}
 function vTrace(t,i){
+  if(isB(t)) return vBlock(t,i);
   const P=trStops(t);i=Math.max(0,Math.min(i||0,P.length-1));
   const p=P[i],s=p.s,x=s.items[p.k],id=sid_(p),ti=TR.indexOf(t);
   const on=!!st.ok[id],pr=!!st.prob[id],nt=st.note[id]||"",d=trDone(t),np=trProb(t);
@@ -816,15 +922,16 @@ function vTrace(t,i){
   const chips=P.map((q,j)=>{const qi=sid_(q);return `${j&&q.gi!==P[j-1].gi?'<i class="tsep"></i>':""}<a class="tchip ${st.prob[qi]?"prob":st.ok[qi]?"ok":""} ${j===i?"cur":""}" href="#t-${t.id}/${j}" title="${esc(q.s.id+" · "+q.s.items[q.k][0])}" aria-label="Part ${j+1}: ${esc(q.s.items[q.k][0])}"></a>`;}).join("");
   const ctx=P.map((q,j)=>[q,j]).filter(([q])=>q.gi===p.gi).map(([q,j])=>{const qi=sid_(q);return `<a class="tctx-row ${j===i?"cur":""}" href="#t-${t.id}/${j}"><span class="tdot ${st.prob[qi]?"prob":st.ok[qi]?"ok":""}"></span><b class="mono">${esc(q.s.items[q.k][0])}</b><span class="mono">${esc(q.s.items[q.k][1])}</span></a>`;}).join("");
   const nt2=TR[ti+1];
-  const nextHref=i<P.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:"#findings";
-  const nextLbl=i<P.length-1?"Next part →":nt2?`Next trace: ${esc(nt2.title)} →`:"Open findings →";
+  const nextHref=i<P.length-1?`#t-${t.id}/${i+1}`:nt2?`#t-${nt2.id}`:TRMODE?"#overview":"#findings";
+  const nextLbl=i<P.length-1?"Next part →":nt2?`Next trace: ${esc(nt2.title)} →`:TRMODE?"Back to overview →":"Open findings →";
   const tabs=s.img.length>1?`<div class="seg" role="group" aria-label="Schematic view">${s.img.map((m,k)=>`<button type="button" data-img="${k}" aria-pressed="${k===k0}">${esc(m[1])}</button>`).join("")}</div>`:"";
   const rp=rowParts(s,x);
   const bar=`<div class="tmax"><span class="tmax-part"><b class="mono">${esc(x[0])}</b> <span class="mono">${esc(x[1])}</span> ${pr?ppill:on?'<span class="pill p-ok">CORRECT</span>':""}</span><span class="tmax-i mono">${i+1} / ${P.length}</span>
     <a class="btn" href="#t-${t.id}/${Math.max(0,i-1)}" aria-label="Previous part">←</a><button type="button" class="btn tok ${on?"on":""}" data-t="ok">✓ Correct</button><button type="button" class="btn tpb ${pr?"on":""}" data-t="prob">! Problem</button><a class="btn primary" href="${nextHref}" aria-label="Next">→</a>${pr?`<input class="tmax-note" data-nt="${id}" value="${esc(nt)}" placeholder="What is wrong, and what to change">`:""}</div>`;
   const viewer=rp?sheetViewer(t,P,i,rp,bar):s.img.length?`<div class="panel vpanel tview" id="vpanel"><div class="ph"><h2>Schematic</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">${s.sheet?esc(s.sheet):esc(M.sheet||"")} · ${esc(s.grid)}</span><div class="sp">${tabs}<button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button><button class="btn" type="button" data-z="0">Fit</button><button class="btn" type="button" id="vmax" aria-pressed="false" title="Full screen (F)">Full screen ⤢</button></div></div>
     <div class="viewer" id="viewer"><img id="vimg" src="${s.img[k0][0]}" alt="${esc(s.title)} schematic" draggable="false"><span class="hint">drag to pan · scroll to zoom · F for full screen</span></div></div>`:`<div class="panel pb">No schematic crop for this section.</div>`;
-  return `<div class="head thead"><div class="crumb">Trace ${ti+1} of ${TR.length}</div><h1>${esc(t.title)}</h1><p class="lead">${esc(t.lead)}</p></div>
+  const tg=TR.filter(q=>(q.group||"")===(t.group||""));
+  return `<div class="head thead"><div class="crumb">${t.group?`${esc(t.group)} · ${tg.indexOf(t)+1} of ${tg.length}`:`Trace ${ti+1} of ${TR.length}`}</div><h1>${esc(t.title)}</h1><p class="lead">${esc(t.lead)}</p></div>
   <div class="panel tprog"><div class="tprog-top"><span><b>${d}</b> of ${P.length} correct${np?` · <b class="tp">${np}</b> problem${np>1?"s":""}`:""}</span><span class="mono">Part ${i+1} of ${P.length}</span></div><div class="tchips">${chips}</div></div>
   <div class="tnet"><span class="k">${s.id}</span><span class="tnet-path">${esc(p.net)}</span><a href="#${s.id}">Section ${s.id}: ${esc(s.title)} →</a></div>
   <div class="tgrid">${viewer}
@@ -837,21 +944,24 @@ function vTrace(t,i){
     <div class="tctx"><div class="tctx-h">In this step</div>${ctx}</div>
    </div></div>`;
 }
+/* marks: the state of every part this trace touches on one sheet */
+function traceMarks(P,sheet){const mark={};P.forEach(q=>{const z=rowParts(q.s,q.s.items[q.k]);if(!z||z.sheet!==sheet||!z.own) return;const qi=sid_(q);
+    const v=st.prob[qi]?"prob":st.ok[qi]?"ok":null;if(!v) return;z.refs.forEach(r=>{if(mark[r]!=="prob") mark[r]=v;});});return mark;}
 function sheetViewer(t,P,i,rp,bar){
-  const S=SHEETS[rp.sheet],secRefs=new Set();
+  const secRefs=new Set();
   P[i].s.items.forEach(x=>{const q=rowParts(P[i].s,x);if(q&&q.sheet===rp.sheet) q.refs.forEach(r=>secRefs.add(r));});
-  /* state of every part touched by this trace, on this sheet */
-  const mark={};P.forEach((q,j)=>{const z=rowParts(q.s,q.s.items[q.k]);if(!z||z.sheet!==rp.sheet||!z.own) return;const qi=sid_(q);
-    const v=st.prob[qi]?"prob":st.ok[qi]?"ok":null;if(!v) return;z.refs.forEach(r=>{if(mark[r]!=="prob") mark[r]=v;});});
+  return sheetPanel(rp.sheet,rp.refs,secRefs,traceMarks(P,rp.sheet),(rp.own?"":"section IC: ")+rp.refs.slice(0,6).join(" · ")+(rp.refs.length>6?` +${rp.refs.length-6}`:""),bar,"Section");
+}
+function sheetPanel(sheet,curRefs,secRefs,mark,lbl,bar,secName,def){
+  const rp={sheet,refs:curRefs};const S=SHEETS[sheet];
   const rect=(b,c)=>`<rect class="${c}" x="${b[0]-.8}" y="${b[1]-.8}" width="${b[2]-b[0]+1.6}" height="${b[3]-b[1]+1.6}" rx="1"/>`;
   let g="";secRefs.forEach(r=>{if(!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-sec"+(mark[r]?" hl-"+mark[r]:"")));});
   Object.keys(mark).forEach(r=>{if(!secRefs.has(r)&&!rp.refs.includes(r)) boxesOf(r).forEach(b=>g+=rect(b,"hl-"+mark[r]));});
   rp.refs.forEach(r=>boxesOf(r).forEach(b=>g+=rect(b,"hl-cur")));
-  const lbl=rp.refs.slice(0,6).join(" · ")+(rp.refs.length>6?` +${rp.refs.length-6}`:"");
-  const cur=unionOf(rp.refs),sec=unionOf([...secRefs]);
-  return `<div class="panel vpanel tview" id="vpanel" data-sheet="${rp.sheet}" data-cur="${cur.join(",")}" data-sec="${(sec||cur).join(",")}">
-   <div class="ph"><h2>${esc(S.title)}</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">sheet ${rp.sheet+1} of ${SHEETS.length} · ${rp.own?"":"section IC: "}${esc(lbl)}</span>
-   <div class="sp"><div class="seg" role="group" aria-label="Zoom to"><button type="button" data-fit="cur" aria-pressed="true">Part</button><button type="button" data-fit="sec" aria-pressed="false">Section</button><button type="button" data-fit="all" aria-pressed="false">Whole sheet</button></div>
+  const cur=unionOf(rp.refs),sec=unionOf([...secRefs,...rp.refs]);
+  return `<div class="panel vpanel tview ${secName==="IC and its parts"?"wide":""}" id="vpanel" data-def="${def||"cur"}" data-sheet="${rp.sheet}" data-cur="${cur.join(",")}" data-sec="${(sec||cur).join(",")}">
+   <div class="ph"><h2>${esc(S.title)}</h2><span class="mono" style="font-size:11.5px;color:var(--mute)">sheet ${rp.sheet+1} of ${SHEETS.length} · ${esc(lbl)}</span>
+   <div class="sp"><div class="seg" role="group" aria-label="Zoom to"><button type="button" data-fit="cur" aria-pressed="true">Part</button><button type="button" data-fit="sec" aria-pressed="false">${esc(secName||"Section")}</button><button type="button" data-fit="all" aria-pressed="false">Whole sheet</button></div>
    <button class="btn icon" type="button" data-z="-1" aria-label="Zoom out">−</button><button class="btn icon" type="button" data-z="1" aria-label="Zoom in">+</button>
    <button class="btn" type="button" id="vmax" aria-pressed="false" title="Full screen (F)">Full screen ⤢</button></div></div>
    ${bar||""}
@@ -870,12 +980,12 @@ function initSheet(){
   const commit=()=>{sc=s;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";paint(false);SHV={sheet:S.key,s,x,y};};
   const later=()=>{clearTimeout(tmr);tmr=setTimeout(commit,160);};
   const target=k=>{if(k==="all") return [0,0,S.w,S.h];const b=box(k),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
-    const pw=k==="cur"?Math.max(b[2]-b[0]+30,100):b[2]-b[0]+16,ph=k==="cur"?Math.max(b[3]-b[1]+30,62):b[3]-b[1]+16;return [cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2];};
+    const wide=P.classList.contains("wide"),pw=k==="cur"?Math.max(b[2]-b[0]+(wide?60:30),wide?150:100):b[2]-b[0]+16,ph=k==="cur"?Math.max(b[3]-b[1]+(wide?40:30),wide?90:62):b[3]-b[1]+16;return [cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2];};
   const fit=(k,anim)=>{mode=k;document.querySelectorAll("[data-fit]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fit===k));
     const b=target(k),ns=Math.max(minS(),Math.min(maxS,Math.min(vw()/(b[2]-b[0]),vh()/(b[3]-b[1]))));
     s=ns;x=vw()/2-(b[0]+b[2])/2*s;y=vh()/2-(b[1]+b[3])/2*s;paint(anim);clearTimeout(tmr);tmr=setTimeout(commit,anim?470:0);};
-  if(SHV.sheet===S.key){sc=SHV.s;s=SHV.s;x=SHV.x;y=SHV.y;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";paint(false);requestAnimationFrame(()=>requestAnimationFrame(()=>fit("cur",true)));}
-  else{sc=s=minS();x=y=0;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";fit("cur",false);}
+  if(SHV.sheet===S.key){sc=SHV.s;s=SHV.s;x=SHV.x;y=SHV.y;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";paint(false);requestAnimationFrame(()=>requestAnimationFrame(()=>fit(P.dataset.def,true)));}
+  else{sc=s=minS();x=y=0;stg.style.width=S.w*sc+"px";stg.style.height=S.h*sc+"px";fit(P.dataset.def,false);}
   const zoom=(f,cx=vw()/2,cy=vh()/2)=>{const ns=Math.min(Math.max(s*f,minS()),maxS);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;paint(false);later();};
   v.addEventListener("wheel",e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0025)),e.clientX-r.left,e.clientY-r.top);},{passive:false});
   let drag=null;
@@ -892,7 +1002,14 @@ function initSheet(){
 }
 function tAct(kind,key){
   const m=(location.hash||"").match(/^#t-([\w-]+)(?:\/(\d+))?$/);if(!m) return;
-  const t=TR.find(q=>q.id===m[1]),P=trStops(t),i=Math.min(+(m[2]||0),P.length-1),id=sid_(P[i]);
+  const t=TR.find(q=>q.id===m[1]);
+  if(isB(t)){const i=Math.min(+(m[2]||0),t.stops.length-1),b=t.stops[i],R=bRows(b),bk=bid(t,b),all=R.every(r=>st.ok[r.id]);
+    const go=()=>location.hash=document.getElementById("tnext").getAttribute("href");
+    if(kind==="ok"){if(all&&!st.prob[bk]){if(key){go();return;}R.forEach(r=>delete st.ok[r.id]);save();route();return;}
+      R.forEach(r=>{st.ok[r.id]=1;delete st.prob[r.id];});delete st.prob[bk];save();if(trDone(t)===trStops(t).length) toast(`${t.title}: every part checked`);go();}
+    else{if(st.prob[bk]){delete st.prob[bk];save();route();return;}st.prob[bk]=1;save();route();const n=MAXON?document.querySelector(".tmax-note"):document.getElementById("tnote");if(n) n.focus();}
+    return;}
+  const P=trStops(t),i=Math.min(+(m[2]||0),P.length-1),id=sid_(P[i]);
   if(kind==="ok"){if(st.ok[id]&&!st.prob[id]){if(key){location.hash=document.getElementById("tnext").getAttribute("href");return;}delete st.ok[id];save();route();return;}st.ok[id]=1;delete st.prob[id];save();
     if(trDone(t)===P.length) toast(`${t.title}: every part correct`);
     location.hash=document.getElementById("tnext").getAttribute("href");}
@@ -1030,9 +1147,10 @@ function route(){
 const VIEW=document.getElementById("view");
 VIEW.addEventListener("change",e=>{
   const t=e.target;
-  if(t.classList.contains("cb")&&!t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked){st.ok[id]=1;if(st.prob[id]){delete st.prob[id];save();route();return;}} else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
+  if(t.classList.contains("cb")&&!t.classList.contains("lcb")&&!t.classList.contains("bcb")){const row=t.closest(".row"),id=row.dataset.id;if(t.checked){st.ok[id]=1;if(st.prob[id]){delete st.prob[id];save();route();return;}} else delete st.ok[id];row.classList.toggle("done",t.checked);save();renderNav(cur);
     const sec=SEC.find(s=>s.id===cur);const c=document.getElementById("sec-cnt");if(c&&sec)c.textContent=`${doneIn(sec)} of ${sec.items.length} verified`;
     if(sec&&t.checked&&secD(sec)===secN(sec)){route();toast(`Section ${sec.id} complete`);}}
+  if(t.classList.contains("bcb")){const id=t.dataset.id;if(t.checked){st.ok[id]=1;delete st.prob[id];}else delete st.ok[id];save();route();return;}
   if(t.classList.contains("lcb")){const row=t.closest(".row"),id=row.dataset.lid;if(t.checked) st.lay[id]=1; else delete st.lay[id];row.classList.toggle("done",t.checked);save();
     const sec=SEC.find(s=>s.id===cur);if(sec&&secD(sec)===secN(sec)&&t.checked){route();toast(`Section ${sec.id} complete`);return;}
     if(cur==="fab"){route();return;} renderNav(cur);const c=document.getElementById("lay-cnt");if(c&&sec)c.textContent=`${layDone(sec)} of ${LAY(sec).length} checked`;}
@@ -1043,19 +1161,22 @@ VIEW.addEventListener("input",e=>{
 });
 VIEW.addEventListener("click",e=>{
   const tb=e.target.closest("[data-t]");if(tb){tAct(tb.dataset.t);return;}
+  const rpb=e.target.closest("[data-rp]");if(rpb){const id=rpb.dataset.rp;if(st.prob[id]) delete st.prob[id];else{st.prob[id]=1;delete st.ok[id];}save();route();if(st.prob[id]){const n=document.getElementById("tnote");if(n) n.focus();}return;}
   const b=e.target.closest("[data-note]");
   if(b){const row=b.closest(".row");let ed=row.querySelector(".noteedit");if(!ed){ed=document.createElement("div");ed.className="noteedit";ed.innerHTML=`<textarea data-nt="${b.dataset.note}" placeholder="Note"></textarea>`;row.appendChild(ed);}ed.querySelector("textarea").focus();return;}
   if(e.target.id==="all"){const sec=SEC.find(s=>s.id===cur);sec.items.forEach((x,k)=>{if(x[5]==="ok") st.ok[iid(sec,k)]=1;});save();route();toast("OK items marked verified");}
 });
 function summary(){
   let o=`# ${M.summaryTitle||M.docTitle} — summary\n\n`;
-  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=`Schematic: ${d} of ${t} items verified.\nLayout: ${layAll()} of ${layTotal()} checks ticked.\nSections complete: ${SEC.filter(s=>secD(s)===secN(s)).map(s=>s.id).join(" ")||"none"}\n`;
+  const t=total(),d=SEC.reduce((a,s)=>a+doneIn(s),0);o+=TRMODE?`Parts checked: ${d} of ${t}.\n`:`Schematic: ${d} of ${t} items verified.\nLayout: ${layAll()} of ${layTotal()} checks ticked.\nSections complete: ${SEC.filter(s=>secD(s)===secN(s)).map(s=>s.id).join(" ")||"none"}\n`;
+  const bp=bprobs();if(bp.length){o+=`\n## Problems found (whole ICs)\n`;bp.forEach(([t,b])=>o+=`- ${t.title} · ${b.title}: ${st.note[bid(t,b)]||"(no note)"}\n`);}
   const pl=probs();if(pl.length){o+=`\n## Problems found\n`;pl.forEach(([s,x,k])=>o+=`- ${s.id} ${x[0]} (${x[1]}): ${st.note[iid(s,k)]||x[4]}\n`);}
   if(TR.length){o+=`\n## Traces\n`;TR.forEach((t,k)=>o+=`- ${k+1}. ${t.title}: ${trDone(t)} of ${trStops(t).length} correct${trProb(t)?`, ${trProb(t)} problem(s)`:""}\n`);}
-  o+=`\n## Open findings\n`;findings().forEach(([s,x])=>o+=`- ${s.id} ${x[0]} (${pillTxt[x[5]]}): ${x[4]}\n`);
-  const lo=[];SEC.forEach(s=>LAY(s).forEach((x,k)=>{if(!st.lay[lid(s,k)]) lo.push(`- ${s.id} ${x[0]}`);}));FAB.forEach((g,k)=>g.items.forEach((x,i)=>{if(!st.lay[fid(k,i)]) lo.push(`- ${g.grp}: ${x[0]}`);}));
+  if(!TRMODE){o+=`\n## Open findings\n`;findings().forEach(([s,x])=>o+=`- ${s.id} ${x[0]} (${pillTxt[x[5]]}): ${x[4]}\n`);}
+  const lo=[];if(!TRMODE)SEC.forEach(s=>LAY(s).forEach((x,k)=>{if(!st.lay[lid(s,k)]) lo.push(`- ${s.id} ${x[0]}`);}));FAB.forEach((g,k)=>g.items.forEach((x,i)=>{if(!st.lay[fid(k,i)]) lo.push(`- ${g.grp}: ${x[0]}`);}));
   if(lo.length) o+=`\n## Layout checks still open\n${lo.join("\n")}\n`;
   const nm={};SEC.forEach(s=>{s.items.forEach((x,k)=>nm[iid(s,k)]=`${s.id} ${x[0]}`);LAY(s).forEach((x,k)=>nm[lid(s,k)]=`${s.id} layout: ${x[0]}`);});FAB.forEach((g,k)=>g.items.forEach((x,i)=>nm[fid(k,i)]=`${g.grp}: ${x[0]}`));
+  TR.forEach(t=>isB(t)&&t.stops.forEach(b=>nm[bid(t,b)]=`${t.title} · ${b.title}`));
   const notes=Object.keys(st.note).filter(k=>st.note[k]&&nm[k]).map(k=>`- ${nm[k]}: ${st.note[k]}`);
   if(notes.length) o+=`\n## Notes\n${notes.join("\n")}\n`;
   return o;
