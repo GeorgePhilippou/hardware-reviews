@@ -353,6 +353,10 @@ body.vmax{overflow:hidden}
 .bstat-n div{padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--sunken);display:grid;gap:2px;min-width:110px}
 .bstat-n span{font-size:11.5px;color:var(--mute)}
 .bstat-n b{font-family:var(--f-mono);font-size:18px}
+
+.bfail{border-left:3px solid var(--chk);background:var(--chk-bg);border-radius:0 6px 6px 0;padding:8px 10px}
+.bfail .tctx-h{margin-bottom:2px;color:var(--chk)}
+.bfail p{margin:0;font-size:13px;line-height:1.5;color:var(--ink)}
 </style>
 <body>
 <div class="app">
@@ -918,6 +922,7 @@ function vBlock(t,i){
    <div class="panel tcard bcard ${allOk?"ok":""} ${pr?"prob":""}">
     <div class="tpart"><div><b>${esc(b.title)}</b></div>${pr?ppill:allOk?'<span class="pill p-ok">CORRECT</span>':`<span class="mono" style="font-size:12px;color:var(--mute)">${nOk}/${R.length}</span>`}</div>
     <p class="bwhat">${esc(b.what)}</p>
+    ${b.fail?`<div class="bfail"><div class="tctx-h">If it fails</div><p>${esc(b.fail)}</p></div>`:""}
     ${b.ds&&b.ds.length?`<div class="bds">${b.ds.map(([l,u])=>`<a class="tag" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div>`:""}
     <div class="bparts"><div class="tctx-h">Parts and values · tick each as you check it</div>${rows}</div>
     <div class="tact"><button type="button" class="btn tbtn tok ${allOk?"on":""}" data-t="ok" aria-pressed="${allOk}">✓ All correct <kbd>Enter</kbd></button><button type="button" class="btn tbtn tpb ${pr?"on":""}" data-t="prob" aria-pressed="${pr}">! Problem <kbd>P</kbd></button></div>
